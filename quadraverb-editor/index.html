@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quadraverb Editor</title>
+<style>
+:root{
+  --bg:#0f1115; --bg2:#151820; --panel:#1a1e27; --panel2:#20252f; --line:#2c3240; --line2:#3a4252;
+  --text:#e3e7ee; --dim:#97a0b0; --dim2:#8a93a4;
+  --accent:#ff8a2a; --accent2:#ffb067; --accentbg:rgba(255,138,42,.14);
+  --teal:#3cc8c0; --tealbg:rgba(60,200,192,.14);
+  --ok:#4fd27a; --warn:#f2c14e; --err:#ff5d5d; --lcd:#ffb35c;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font:13px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;min-width:1000px;overflow:hidden}
+button,select,input{font:inherit;color:inherit}
+button{background:var(--panel2);border:1px solid var(--line2);border-radius:6px;padding:5px 10px;cursor:pointer;white-space:nowrap}
+button:hover:not(:disabled){background:#2a303c;border-color:#4a5468}
+button:disabled,select:disabled{opacity:.42;cursor:not-allowed}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+button.primary{background:var(--accent);border-color:var(--accent);color:#1b1004;font-weight:600}
+button.primary:hover:not(:disabled){background:var(--accent2)}
+button.danger{border-color:#7a3434;color:#ffb3b3}
+button.danger:hover:not(:disabled){background:#4a2020}
+button.on{background:var(--accentbg);border-color:var(--accent);color:var(--accent2)}
+button.icon{padding:3px 8px}
+select,input[type=text],input[type=number]{background:var(--bg2);border:1px solid var(--line2);border-radius:6px;padding:4px 7px;outline:none}
+select:focus,input:focus{border-color:var(--accent)}
+.muted{color:var(--dim)} .small{font-size:11.5px} .mono{font-family:var(--mono)} .spacer{flex:1}
+
+/* header */
+#topbar{display:flex;align-items:center;gap:12px;white-space:nowrap;padding:8px 14px;background:linear-gradient(#1b1f29,#161a22);border-bottom:1px solid var(--line);overflow:hidden}
+.logo{font-weight:800;letter-spacing:.06em;font-size:16px;flex:none} .logo b{color:var(--accent)}
+.midibox{display:flex;align-items:center;gap:7px;flex:none}
+.midibox label{color:var(--dim);font-size:11.5px} .midibox select{max-width:150px}
+.status{display:inline-flex;align-items:center;gap:7px;padding:4px 10px;border-radius:20px;background:var(--bg2);border:1px solid var(--line);font-size:12px;min-width:60px;overflow:hidden}
+.status span{overflow:hidden;text-overflow:ellipsis}
+.status i{flex:none;width:9px;height:9px;border-radius:50%;background:var(--dim2)}
+.status.ok i{background:var(--ok);box-shadow:0 0 8px var(--ok)} .status.warn i{background:var(--warn)} .status.err i{background:var(--err)}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:6px;overflow:hidden;flex:none}
+.seg button{border:none;border-radius:0;padding:3px 9px;font-size:12px;background:var(--bg2)}
+.seg button.on{background:var(--accentbg);color:var(--accent2)}
+#banner{grid-row:2} #banner:empty{display:none}
+#banner .b{display:flex;gap:10px;align-items:center;padding:7px 14px;background:#3a2c12;border-bottom:1px solid #6b4f1c;color:#ffd99a;font-size:12.5px}
+#banner .b button{padding:1px 8px;font-size:11px}
+
+/* layout */
+#layout{grid-row:3;display:grid;grid-template-columns:minmax(240px,300px) minmax(0,1fr) minmax(280px,330px);gap:10px;padding:10px;min-height:0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.phead{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line);background:var(--panel2)}
+.phead h2{margin:0;font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--dim);font-weight:700}
+
+/* files */
+.fnote{padding:6px 10px;font-size:11px;color:var(--dim);border-bottom:1px solid var(--line);background:var(--bg2)}
+#srcList{list-style:none;margin:0;padding:5px;overflow:auto;flex:1;min-height:0}
+#srcList>li.src{border:1px solid var(--line);border-radius:7px;margin:0 0 5px;background:var(--bg2)}
+#srcList>li.src.open{border-color:var(--line2);background:#13161d}
+#srcList>li.empty{text-align:center;color:var(--dim2);font-size:11.5px;padding:18px 14px}
+.shead{display:flex;align-items:center;gap:6px;padding:5px 7px;cursor:pointer;user-select:none;border-radius:7px}
+.shead:hover{background:var(--panel2)}
+.shead .arr{width:10px;color:var(--dim);flex:none;font-size:10px}
+.shead .sn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.shead button{padding:0 6px;font-size:12px;line-height:18px}
+.badge{font-size:10px;padding:0 6px;border-radius:8px;border:1px solid var(--line2);color:var(--dim);white-space:nowrap;flex:none}
+.badge.mod{color:var(--warn);border-color:#6b5a2a}
+.sbar{display:flex;gap:4px;flex-wrap:wrap;padding:5px 7px 6px;border-top:1px solid var(--line)}
+.sbar button{padding:2px 7px;font-size:11.5px}
+.plist{list-style:none;margin:0;padding:3px 4px 5px;border-top:1px solid var(--line)}
+.prow-l{display:grid;grid-template-columns:24px minmax(0,1fr) auto auto 24px;gap:5px;align-items:center;padding:2px 4px 2px 6px;border-radius:5px;cursor:pointer;border:1px solid transparent;user-select:none}
+.prow-l:hover{background:var(--panel2)}
+.prow-l.cur{border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent);background:#262c38}
+.prow-l .code,.prow-l .ch{font-family:var(--mono);color:var(--dim);font-size:11px}
+.prow-l .ch{color:var(--dim2);font-size:10px}
+.prow-l .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prow-l .md{color:var(--warn);font-size:10px}
+.prow-l .pm{padding:0 4px;font-size:13px;line-height:16px;background:transparent;border-color:transparent;color:var(--dim)}
+
+/* editor */
+#edHead{display:flex;flex-direction:column;gap:7px;padding:9px 10px;border-bottom:1px solid var(--line);background:var(--panel2)}
+.edTitle{display:flex;gap:6px 8px;align-items:center;flex-wrap:wrap}
+#edName{font-size:16px;font-weight:600;flex:0 1 230px;min-width:130px;background:var(--bg);border-color:var(--line);font-family:var(--mono)}
+.lcd{font-family:var(--mono);background:#1b1408;color:var(--lcd);border:1px solid #4a3416;border-radius:5px;padding:3px 9px;text-shadow:0 0 6px rgba(255,170,80,.45);font-size:12.5px;white-space:nowrap;max-width:230px;overflow:hidden;text-overflow:ellipsis}
+.dirty{color:var(--accent);font-weight:700;font-size:12px}
+.edTools{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.edTools .grp{display:flex;gap:3px;padding-right:6px;margin-right:2px;border-right:1px solid var(--line)}
+.edTools .grp:last-child{border-right:none}
+.edTools button{padding:4px 8px;font-size:12px}
+.cmpBanner{display:none;background:var(--tealbg);border:1px solid var(--teal);color:var(--teal);padding:3px 8px;border-radius:6px;font-size:12px;font-weight:600}
+.comparing .cmpBanner{display:inline-block}
+.comparing #grpFields,.comparing #chainSect{opacity:.55;pointer-events:none}
+
+/* signal chain: picture on top, one button per chain below */
+#chainSect{padding:8px 10px;border-bottom:1px solid var(--line)}
+#chainView{background:#11141a;border:1px solid var(--line);border-radius:5px;padding:7px 12px 10px}
+#chainView .cn{font-size:11px;letter-spacing:.09em;font-weight:700;color:var(--dim);padding-bottom:5px;border-bottom:1px solid var(--line);margin-bottom:9px;display:flex;gap:12px}
+#chainView .cn b{color:var(--text);font-weight:600;letter-spacing:.05em}
+.cflow{display:flex;align-items:center}
+.cblk{flex:0 1 190px;min-width:0;display:flex;align-items:center;gap:9px;text-align:left;padding:7px 10px;background:var(--bg2);border-color:var(--line2);border-radius:5px}
+.cblk svg{flex:none;width:22px;height:22px;fill:none;stroke:var(--accent2);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.cblk .ct{flex:1;min-width:0;line-height:1.2;overflow:hidden}
+.cblk .ct b,.cblk .ct span{display:block;overflow:hidden;text-overflow:ellipsis}
+.cblk .ct b{font-size:12.5px;letter-spacing:.06em} .cblk .ct span{font-size:10.5px;color:var(--dim)}
+.cblk i{flex:none;width:7px;height:7px;border-radius:50%;background:#343b49}
+.cblk.on{border-color:var(--teal);background:var(--tealbg);color:var(--text)} .cblk.on svg{stroke:var(--teal)} .cblk.on i{background:var(--teal);box-shadow:0 0 7px var(--teal)}
+.carr{flex:1 1 26px;min-width:18px;height:2px;margin:0 7px 0 4px;background:var(--dim);position:relative}
+.carr::after{content:"";position:absolute;right:-5px;top:-4px;border-left:8px solid var(--dim);border-top:5px solid transparent;border-bottom:5px solid transparent}
+#chainBtns{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-top:8px}
+#chainBtns button{font-family:var(--mono);font-weight:700;font-size:12px;padding:3px 10px}
+#chainBtns button.on{background:var(--accent);border-color:var(--accent);color:#1b1004}
+
+/* group buttons (orange = free, turquoise = shown in a field) above one row of 4 fields */
+#grpBtns{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;padding:7px 8px;border-bottom:1px solid var(--line);background:var(--panel2)}
+#grpBtns button{padding:3px 9px;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;background:var(--accentbg);border-color:var(--accent);color:var(--accent2)}
+#grpBtns button:hover{background:rgba(255,138,42,.26);border-color:var(--accent2)}
+#grpBtns button.on{background:var(--tealbg);border-color:var(--teal);color:var(--teal)}
+#grpFields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:10px;overflow:auto;align-items:start;min-height:0;flex:1}
+.gfield{min-height:120px;border:1px dashed var(--line2);border-radius:8px;display:flex;flex-direction:column;min-width:0}
+.gfield.empty{align-items:center;justify-content:center;color:var(--dim2);font-size:11.5px;text-align:center;padding:8px}
+.gfield.filled{border:none}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:7px 8px 6px}
+.card h4{margin:0 0 5px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent2)}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) 46px;gap:1px 6px;align-items:center;padding:3px 0;border-radius:4px}
+.prow:hover{background:rgba(255,255,255,.025)}
+.prow .pl{grid-column:1/-1;font-size:11.5px;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prow .pv{font-family:var(--mono);font-size:12px;color:var(--lcd);text-align:right;white-space:nowrap}
+.prow.sel2{grid-template-columns:minmax(0,1fr)}
+.prow select{width:100%;min-width:0;padding:2px 4px;font-size:12px}
+.prow.changed .pl{color:var(--accent2)}
+.slider{position:relative;height:16px;border-radius:8px;background:#0b0d11;border:1px solid var(--line2);cursor:ew-resize;outline:none;touch-action:none}
+.slider:focus{border-color:var(--accent)}
+.slider .fill{position:absolute;left:0;top:0;bottom:0;border-radius:8px;background:linear-gradient(90deg,#8a4614,var(--accent))}
+.slider .thumb{position:absolute;top:-2px;width:6px;height:18px;margin-left:-3px;border-radius:3px;background:#ffe2c2;box-shadow:0 0 4px rgba(0,0,0,.6)}
+.taps{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;padding:3px 0}
+.taps button{padding:1px 0;font-size:11px;font-family:var(--mono)}
+.mslot{border-top:1px solid var(--line);padding:4px 0 3px} .mslot:first-of-type{border-top:none}
+.mslot .pl{font-size:11.5px} .mslot select{width:100%;min-width:0;padding:2px 4px;font-size:12px;margin-top:3px}
+.mslot .prow .pl{display:none}
+
+/* device panel */
+.rhead{display:flex;flex-wrap:wrap;align-items:center;gap:1px 6px;padding:9px 10px 6px}
+.rhead h3{margin:0;font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--dim);font-weight:700;flex:1}
+.rhead .rhint{flex:1 0 100%;font-size:10.5px;color:var(--dim2)}
+#devGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:minmax(26px,1fr);gap:3px;padding:0 10px 10px;overflow:auto;min-height:0;flex:1}
+#devGrid button{padding:0 2px;font-family:var(--mono);font-size:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;overflow:hidden;min-width:0}
+#devGrid button small{font-family:system-ui;font-size:9.5px;color:var(--dim);max-width:100%;overflow:hidden;white-space:nowrap}
+#devGrid button.cur{background:var(--accentbg);border-color:var(--accent);color:var(--accent2)}
+#prog{display:none;padding:8px 10px;border-top:1px solid var(--line);font-size:12px} #prog.show{display:block}
+#prog .lbl{display:flex;justify-content:space-between;gap:8px}
+.bar{height:9px;border-radius:5px;background:#0b0d11;overflow:hidden;border:1px solid var(--line);margin:6px 0}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--teal),#8af0e8)}
+
+/* log, dialogs */
+#logPanel{grid-row:4;border-top:1px solid var(--line);background:#0c0e12}
+#logHead{display:flex;align-items:center;gap:8px;padding:3px 12px;font-size:11.5px;color:var(--dim)}
+#logHead button{padding:1px 8px;font-size:11px}
+#log{height:150px;overflow:auto;margin:0;padding:4px 12px 8px;font:11px/1.4 var(--mono);display:none;white-space:pre-wrap;word-break:break-all}
+#logPanel.open #log{display:block}
+#log .tx{color:#ffb878} #log .rx{color:#7fe0d8} #log .nt{color:#8b93a3} #log .er{color:var(--err)}
+.back{position:fixed;inset:0;background:rgba(5,7,10,.66);display:flex;align-items:center;justify-content:center;z-index:50}
+.modal{background:var(--panel);border:1px solid var(--line2);border-radius:12px;width:min(540px,94vw);box-shadow:0 20px 60px rgba(0,0,0,.6);display:flex;flex-direction:column;max-height:88vh}
+.modal h3{margin:0;padding:12px 16px;border-bottom:1px solid var(--line);font-size:14px}
+.modal .mb{padding:14px 16px;overflow:auto;line-height:1.5}
+.modal .mb label.f{display:grid;grid-template-columns:1fr 200px;gap:10px;align-items:center;padding:4px 0}
+.modal .mb input[type=text],.modal .mb label.f>select,.modal .mb label.f>input{width:100%}
+.modal .mf{display:flex;justify-content:flex-end;gap:8px;padding:10px 16px;border-top:1px solid var(--line)}
+.warnbox{background:#3a1d1d;border:1px solid #7a3434;color:#ffc9c9;padding:8px 10px;border-radius:7px;margin:8px 0}
+.atarget{margin-top:6px;padding:5px 8px;border-radius:6px;background:#11141a;border:1px solid var(--line)}
+.atarget .big{font-family:var(--mono);font-size:22px;font-weight:700;color:var(--accent2);line-height:1.1}
+.modal ol{margin:4px 0 10px 20px;padding:0} .modal details{margin-top:10px} .modal summary{cursor:pointer;color:var(--dim)}
+#toasts{position:fixed;right:16px;top:54px;display:flex;flex-direction:column;align-items:flex-end;gap:6px;z-index:60;pointer-events:none}
+.toast{background:#232936;border:1px solid var(--line2);border-left:4px solid var(--teal);padding:8px 12px;border-radius:7px;max-width:380px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.toast.err{border-left-color:var(--err)} .toast.warn{border-left-color:var(--warn)} .toast.ok{border-left-color:var(--ok)}
+.menu{position:fixed;background:var(--panel2);border:1px solid var(--line2);border-radius:8px;padding:4px;z-index:55;box-shadow:0 12px 30px rgba(0,0,0,.55);min-width:200px}
+.menu button{display:block;width:100%;text-align:left;border:none;background:transparent;padding:6px 10px}
+.menu button:hover:not(:disabled){background:#2f3643}
+#dropHint{position:fixed;inset:0;border:3px dashed var(--accent);background:rgba(255,138,42,.07);display:none;align-items:center;justify-content:center;font-size:22px;color:var(--accent2);z-index:70;pointer-events:none}
+#dropHint.show{display:flex}
+@media (max-width:1300px){
+  #layout{grid-template-columns:226px minmax(0,1fr) 262px;gap:8px;padding:8px} .midibox label{display:none} #topbar{gap:8px} .midibox select{max-width:112px}
+  .cblk{gap:6px;padding:6px 7px} .cblk .ct b{font-size:11.5px} .carr{min-width:12px;margin-left:3px} #grpFields{gap:5px;padding:7px} .card{padding:6px}
+  #edName{flex-basis:150px} .edTools button{padding:4px 6px;font-size:11.5px} .edTools .grp{padding-right:4px;margin-right:0}
+}
+@media (max-width:1130px){.cblk svg{display:none} .cblk{padding:6px 7px} .cblk .ct b{letter-spacing:.02em} #chainView{padding:6px 8px 8px}}
+</style>
+</head>
+<body>
+<header id="topbar">
+  <span class="logo">QUADRA<b>VERB</b></span>
+  <div class="midibox">
+    <label for="selIn" data-t="in"></label><select id="selIn" data-tt="in"></select>
+    <label for="selOut" data-t="out"></label><select id="selOut" data-tt="out"></select>
+    <label for="selCh" data-t="ch"></label><select id="selCh" data-tt="ch"></select>
+    <button id="btnTest" class="needs-io" data-t="test"></button>
+  </div>
+  <span id="status" class="status" role="status"><i></i><span id="statusTxt"></span></span>
+  <span class="spacer"></span>
+  <div class="seg" id="modelSeg" data-tt="modelT"><button data-model="orig">Original</button><button data-model="plus">Plus</button></div>
+  <div class="seg" id="langSeg"><button data-lang="de">DE</button><button data-lang="en">EN</button></div>
+  <button id="btnSettings" class="icon" data-tt="settings">&#9881;</button>
+</header>
+<div id="banner"></div>
+<main id="layout">
+  <aside class="panel" id="filePanel">
+    <div class="phead"><h2 data-t="files"></h2><span class="spacer"></span><button id="btnOpen" class="primary" data-t="open"></button></div>
+    <div class="fnote" data-t="filesNote"></div>
+    <ul id="srcList"></ul>
+  </aside>
+  <section class="panel" id="editorPanel">
+    <div id="edHead">
+      <div class="edTitle">
+        <input type="text" id="edName" maxlength="14" spellcheck="false" autocomplete="off" data-tt="nameT">
+        <span class="lcd" id="edSource"></span><span class="dirty" id="edDirty"></span><span class="cmpBanner" data-t="cmpOn"></span>
+        <span class="spacer"></span>
+        <div class="seg" id="liveSeg"><button data-live="0" data-t="liveOff" data-tt="liveOffT"></button><button data-live="1" data-tt="liveT">Live</button></div>
+      </div>
+      <div class="edTools">
+        <div class="grp"><button id="eUndo" data-tt="undo">&#8630;</button><button id="eRedo" data-tt="redo">&#8631;</button><button id="eCmp" data-tt="cmpT">A/B</button></div>
+        <div class="grp"><button id="eInit" data-tt="initT">Init</button><button id="eRndM" data-t="rndM" data-tt="rndT"></button><button id="eRndW" data-t="rndW" data-tt="rndT"></button></div>
+        <div class="grp"><button id="ePos" class="needs-io" data-t="toPos" data-tt="toPosT"></button><button id="eExport" data-t="exportOne"></button></div>
+      </div>
+    </div>
+    <div id="chainSect"><div id="chainView"></div><div id="chainBtns" role="group" data-ta="chain"></div></div>
+    <div id="grpBtns" role="group" data-ta="groups"></div>
+    <div id="grpFields"></div>
+  </section>
+  <aside class="panel" id="devPanel">
+    <div class="phead"><h2>Quadraverb</h2></div>
+    <div class="rhead"><h3 data-t="devProgs"></h3><button id="devMenu" class="icon" data-tt="actions">&#8942;</button><span class="rhint" data-t="devHint"></span></div>
+    <div id="devGrid"></div>
+    <div id="prog" role="status"><div class="lbl"><span id="progTxt"></span><span id="progPct" class="mono"></span></div><div class="bar"><i id="progBar"></i></div><button id="progCancel" class="danger" data-t="cancel"></button></div>
+  </aside>
+</main>
+<div id="logPanel"><div id="logHead"><button id="logToggle" data-t="log"></button><span class="spacer"></span><button id="logClear" data-t="logClear"></button></div><div id="log"></div></div>
+<div id="modalRoot"></div><div id="toasts"></div><div id="dropHint" data-t="drop"></div>
+<input type="file" id="fileIn" accept=".syx" multiple hidden>
+<script>
+'use strict';
+/* =====================================================================
+ *  Quadraverb editor – single file, no dependencies, no network access.
+ *  MIDI data and memory map: Alesis QuadraVerb Service Manual 1.00, pages 16-33.
+ *  Value texts: QuadraVerb user manual and QuadraVerb Plus addendum.
+ *  "Abl." marks values that are not in these documents.
+ *  Q (pure functions) · Settings · Midi · Dev (requests) · Live · Editor · Sources · UI · Transfer · App
+ * ===================================================================== */
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+const Q = (() => {
+  const HDR = [0xF0, 0x00, 0x00, 0x0E, 0x02], EDIT = 100, ALL = 101, SIZE = 128, PACKED = 147;
+  const A_CFG = 0x44, A_DLY = 0x27, A_PCH = 0x1A, A_REV = 0x32, A_MIX = 0x45, A_TAP = 0x69, A_NAME = 0x6A;
+
+  /* --- packing: 8-bit data as one bit stream in 7-bit groups, first bit first --- */
+  function pack(data) {
+    const out = []; let acc = 0, n = 0;
+    for (const x of data) { acc = (acc << 8) | x; n += 8; while (n >= 7) { n -= 7; out.push((acc >> n) & 0x7F); } acc &= (1 << n) - 1; }
+    if (n) out.push((acc << (7 - n)) & 0x7F);
+    return out;
+  }
+  function unpack(packed, count) {
+    const out = []; let acc = 0, n = 0;
+    for (const x of packed) { acc = (acc << 7) | x; n += 7; if (n >= 8) { n -= 8; out.push((acc >> n) & 0xFF); acc &= (1 << n) - 1; if (out.length === count) break; } }
+    return out;
+  }
+  const msgParam = (fn, pg, v) => { const hi = (v >> 8) & 255, lo = v & 255; return [...HDR, 1, fn, pg, lo >> 1, ((lo & 1) << 6) | (hi >> 2), (hi & 3) << 5, 0xF7]; };
+  const msgDump = (prog, bytes) => [...HDR, 2, prog, ...pack(bytes), 0xF7];
+  const msgRequest = (prog) => [...HDR, 3, prog, 0xF7];
+  /** all 100 programs in one message: every program is packed on its own (14708 bytes, as in dumps of the unit) */
+  const msgBank = (list) => { const out = [...HDR, 2, ALL]; for (const b of list) for (const x of pack(b)) out.push(x); out.push(0xF7); return out; };
+  /** dump message -> { prog, programs: [128 bytes, …] } or null */
+  function parseDump(m) {
+    if (m.length < 10 || m[m.length - 1] !== 0xF7 || !HDR.every((x, i) => m[i] === x) || m[5] !== 2) return null;
+    const d = m.slice(7, -1); if (d.some(x => x > 127)) return null;
+    const programs = [];
+    if (d.length % PACKED === 0) for (let i = 0; i < d.length; i += PACKED) programs.push(unpack(d.slice(i, i + PACKED), SIZE));
+    else {                       // service manual: 14629 bytes, all programs packed as one stream
+      const raw = unpack(d, Infinity); for (let i = 0; i + SIZE <= raw.length; i += SIZE) programs.push(raw.slice(i, i + SIZE));
+    }
+    return programs.length ? { prog: m[6], programs } : null;
+  }
+  /** .syx file -> { items: [{ prog, bytes }], skipped } */
+  function parseFile(buf) {
+    const items = []; let skipped = 0;
+    for (let i = 0; i < buf.length;) {
+      if (buf[i] !== 0xF0) { i++; continue; }
+      const e = buf.indexOf(0xF7, i); if (e < 0) { skipped++; break; }
+      const d = parseDump(Array.from(buf.subarray(i, e + 1)));
+      if (!d) skipped++;
+      else d.programs.forEach((bytes, k) => { if (bytes[A_CFG] > 7) skipped++; else items.push({ prog: d.programs.length > 1 ? k : d.prog, bytes }); });
+      i = e + 1;
+    }
+    return { items, skipped };
+  }
+
+  /* --- name: 14 characters, 126/127 are arrows on the unit --- */
+  const getName = (b) => b.slice(A_NAME, A_NAME + 14).map(c => c === 126 ? '→' : c === 127 ? '←' : c < 32 || c > 127 ? ' ' : String.fromCharCode(c)).join('').replace(/\s+$/, '');
+  function setName(b, s) { for (let i = 0; i < 14; i++) { const ch = s[i] || ' ', c = ch === '→' ? 126 : ch === '←' ? 127 : ch.charCodeAt(0); b[A_NAME + i] = c >= 32 && c <= 127 ? c : 32; } }
+
+  /* --- display texts --- */
+  const sg = (n, d = 0) => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n).toFixed(d);
+  const F = {
+    n: String, one: v => String(v + 1), pct: v => v + '%', ms: v => v + ' ms', hz: v => v + ' Hz', oct: v => (v / 100).toFixed(2), db: v => sg(v / 20 - 14, 2), db14: v => sg(v - 14), db20: v => sg(v - 20),
+    s60: v => sg(v - 60), s99: v => sg(v - 99), semi: v => sg(v - 24), sec: v => (v / 100).toFixed(2) + ' s', bal: v => v === 99 ? '0' : v < 99 ? '←' + (99 - v) : (v - 99) + '→'
+  };
+
+  const CHAINS = [
+    { code: 'E.P.D.R', name: 'EQ > PITCH > DELAY > REVERB', blocks: ['EQ', 'PITCH', 'DELAY', 'REVERB'] },
+    { code: 'L.D.R', name: 'LESLIE > DELAY > REVERB', blocks: ['PITCH', 'DELAY', 'REVERB'] },
+    { code: 'G.D', name: 'GRAPHIC EQ > DELAY', blocks: ['EQ', 'DELAY'] },
+    { code: 'E.P.D', name: '5 BAND EQ > PITCH > DELAY', blocks: ['EQ', 'PITCH', 'DELAY'] },
+    { code: 'E.R', name: '3 BAND EQ > REVERB', blocks: ['EQ', 'REVERB'] },
+    { code: 'RM.D.R', name: 'RING MODULATOR > DELAY > REVERB', blocks: ['PITCH', 'DELAY', 'REVERB'], plus: true },
+    { code: 'RS.D.R', name: 'RESONATOR > DELAY > REVERB', blocks: ['PITCH', 'DELAY', 'REVERB'], plus: true },
+    { code: 'S', name: 'SAMPLING', blocks: ['DELAY'], plus: true }
+  ];
+  const REV = ['Plate', 'Room', 'Chamber', 'Hall', 'Reverse'], DLY = ['Mono', 'Stereo', 'Ping-Pong', 'Multi Tap'], PCH = ['Mono Chorus', 'Stereo Chorus', 'Mono Flange', 'Stereo Flange', 'Pitch Detune', 'Phase Shifter'];
+  const BANDS = ['16 Hz', '32 Hz', '62 Hz', '126 Hz', '250 Hz', '500 Hz', '1 kHz', '2 kHz', '4 kHz', '8 kHz', '16 kHz'];
+  /* multi tap: delay MSB, delay LSB, volume, pan, feedback. The feedback byte of tap 7 is missing in the manual: 4A is Abl. (reverb level, unused in this chain) */
+  const TAPS = [[0x0D, 0x18, 0x19, 0x1F, 0x22], [0x23, 0x24, 0x26, 0x2A, 0x2B], [0x2C, 0x2D, 0x2E, 0x2F, 0x30], [0x31, 0x32, 0x33, 0x34, 0x35],
+    [0x36, 0x37, 0x38, 0x39, 0x3A], [0x3B, 0x3C, 0x3D, 0x3E, 0x3F], [0x40, 0x41, 0x42, 0x43, 0x4A], [0x4B, 0x4C, 0x4D, 0x4E, 0x4F]];
+  const FN = { REV: 1, DLY: 2, PCH: 3, EQ: 4, CFG: 7, MIX: 8, MOD: 9 };
+  const SOURCES = ['Pitch Bend', 'After Touch', 'Note Number', 'Note Velocity', ...Array.from({ length: 123 }, (_, i) => 'CC ' + i)].map((l, v) => [v, l]);
+
+  const get = (b, p) => p.a.length === 2 ? (b[p.a[0]] << 8) | b[p.a[1]] : b[p.a[0]];
+  const put = (b, p, v) => { if (p.a.length === 2) { b[p.a[0]] = (v >> 8) & 255; b[p.a[1]] = v & 255; } else b[p.a[0]] = v & 255; };
+  const tapMs = (b, k) => (b[TAPS[k][0]] << 8) | b[TAPS[k][1]];
+
+  function modTargets(b) {
+    const c = b[A_CFG], T = [], add = (base, pre, names) => names.forEach((n, i) => { if (n) T.push([base + i, pre + ' ' + n]); });
+    if ([0, 1, 4, 5, 6].includes(c)) add(0x00, 'Rev', b[A_REV] === 3 ? ['In Mix', 'Predelay', 'Pre Mix', 'Decay', 'Diffusion', 'Low Decay', 'High Decay']
+      : ['In Mix', 'Predelay', 'Pre Mix', b[A_REV] === 4 ? 'Rev Time' : 'Decay', 'Diffusion', 'Density', 'Low Decay', 'High Decay']);
+    const st = b[A_DLY] === 1, dl = st ? ['L Time', 'L Fback', 'R Time', 'R Fback'] : ['Time', 'Fback'];
+    if (c === 3 && b[A_DLY] === 3) {
+      add(0x10, 'Dly', ['In Mix']);
+      [[0x11, 'Delay'], [0x50, 'Vol'], [0x58, 'Pan'], [0x60, 'Fback']].forEach(([base, n]) => TAPS.forEach((_, i) => T.push([base + i, 'Tap ' + (i + 1) + ' ' + n])));
+      T.push([0x68, 'Tap Master Fback']);
+    } else if ([0, 1, 3].includes(c)) add(0x10, 'Dly', ['In Mix', ...dl]);
+    else if ([2, 5, 6].includes(c)) add(0x10, 'Dly', dl);
+    if (c === 0 || c === 3) add(0x20, 'Pitch', b[A_PCH] === 4 ? ['Detune'] : ['Speed', 'Depth', b[A_PCH] < 4 && 'Fback']);
+    if (c === 1) add(0x20, 'Leslie', ['Separation', 'Motor', 'Speed']);
+    if (c === 4) add(0x20, 'Chorus', ['Speed', 'Depth']);
+    if (c === 5) add(0x20, 'Ring', ['Shift', 'Out Mix', 'Dly/Rev Mix']);
+    if (c === 6) add(0x20, 'Reso', ['Decay']);
+    if (c === 0 || c === 4) add(0x30, 'EQ', ['Low Freq', 'Low Amp', 'Mid Freq', 'Mid Width', 'Mid Amp', 'High Freq', 'High Amp']);
+    if (c === 1) add(0x30, 'Leslie', ['High Rotor']);
+    if (c === 2) add(0x30, 'EQ', BANDS);
+    if (c === 3) add(0x30, 'EQ', ['Low Freq', 'Low Amp', 'LoMid Freq', 'LoMid Width', 'LoMid Amp', 'Mid Freq', 'Mid Width', 'Mid Amp', 'HiMid Freq', 'HiMid Width', 'HiMid Amp', 'High Freq', 'High Amp']);
+    const post = b[A_MIX] > 0, pan = b[A_MIX] > 1 ? [(b[A_MIX] === 2 ? 'Pan' : 'Trem') + ' Depth', (b[A_MIX] === 2 ? 'Pan' : 'Trem') + ' Speed'] : [];   // pan targets are not documented: 44/45 occur in a factory program of chain 3, order and chain 0 are Abl.
+    add(0x40, 'Mix', { 0: post ? ['Master', 'EQ', 'Pitch', 'Delay', 'Reverb', ...pan] : ['Direct', 'Master', 'Pitch', 'Delay', 'Reverb'], 1: ['Master', 'Leslie', 'Delay', 'Reverb'], 2: ['Master', 'EQ', 'Delay'],
+      3: post ? ['Master', 'EQ', 'Pitch', 'Delay', ...pan] : ['Direct', 'Master', 'Pitch', 'Delay'], 4: post ? ['Master', 'EQ', 'Reverb'] : ['Direct', 'Master', 'Reverb'], 5: ['Direct', 'Master', 'Ring', 'Delay', 'Reverb'], 6: ['Direct', 'Master', 'Reso', 'Delay', 'Reverb'], 7: [] }[c]);
+    return T;
+  }
+
+  /**
+   * Parameters of a program for its configuration and effect types.
+   * k storage meaning, n label, a address(es), fn/pg function and page of the edit message, min..max, d default, f display,
+   * o options [[value,text]], m = other parameters depend on it, w = send the whole program (page not documented),
+   * plus = option values that need the Plus software, hid = not shown
+   */
+  function layout(b) {
+    const c = b[A_CFG], groups = [], hidden = [];
+    const P = (k, n, a, fn, pg, min, max, d, f, x) => ({ k, n, a: [].concat(a), fn, pg, min, max, d, f: F[f] || F.n, ...x });
+    const O = (k, n, a, fn, pg, opts, d, x) => { const o = opts.map((l, i) => Array.isArray(l) ? l : [i, l]); return { k, n, a: [a], fn, pg, min: 0, max: Math.max(...o.map(e => e[0])), d, f: v => (o.find(e => e[0] === v) || [0, String(v)])[1], o, ...x }; };
+    const add = (id, title, sub, ps) => groups.push({ id, title, sub, ps });
+
+    /* EQ (function 4) */
+    const amp = (k, n, a, pg) => P(k, n, a, FN.EQ, pg, 0, 560, 280, 'db', { unit: 'dB' }), bw = (k, n, a, pg) => P(k, n, a, FN.EQ, pg, 20, 255, 100, 'oct', { unit: 'oct' });
+    if (c === 0 || c === 4) add('EQ', 'EQ', '3 Band', [
+      P('loF', 'Low Freq', [0x00, 0x01], FN.EQ, 0, 20, 999, 200, 'n', { unit: 'Hz' }), amp('loA', 'Low Amp', [0x02, 0x03], 1),
+      P('miF', 'Mid Freq', [0x04, 0x05], FN.EQ, 2, 200, 9999, 2000, 'n', { unit: 'Hz' }), bw('miW', 'Mid Bandwidth', 0x06, 3), amp('miA', 'Mid Amp', [0x07, 0x08], 4),
+      P('hiF', 'High Freq', [0x09, 0x0A], FN.EQ, 5, 2000, 18000, 8000, 'n', { unit: 'Hz' }), amp('hiA', 'High Amp', [0x0B, 0x0C], 6)]);
+    if (c === 2) add('EQ', 'Graphic EQ', '11 Band', BANDS.map((n, i) => P('g' + i, n, 0x01 + i, FN.EQ, i, 0, 28, 14, 'db14', { unit: 'dB' })));
+    if (c === 3) add('EQ', 'EQ', '5 Band', [
+      P('loF', 'Low Freq', [0x00, 0x01], FN.EQ, 0, 20, 999, 200, 'n', { unit: 'Hz' }), amp('loA', 'Low Amp', [0x02, 0x03], 1),
+      P('lmF', 'Low Mid Freq', [0x0E, 0x0F], FN.EQ, 2, 20, 500, 100, 'n', { unit: 'Hz' }), bw('lmW', 'Low Mid Bandwidth', 0x10, 3), amp('lmA', 'Low Mid Amp', [0x11, 0x12], 4),
+      P('miF', 'Mid Freq', [0x04, 0x05], FN.EQ, 5, 200, 9999, 2000, 'n', { unit: 'Hz' }), bw('miW', 'Mid Bandwidth', 0x06, 6), amp('miA', 'Mid Amp', [0x07, 0x08], 7),
+      P('hmF', 'High Mid Freq', [0x13, 0x14], FN.EQ, 8, 2000, 18000, 6000, 'n', { unit: 'Hz' }), bw('hmW', 'High Mid Bandwidth', 0x15, 9), amp('hmA', 'High Mid Amp', [0x16, 0x17], 10),
+      P('hiF', 'High Freq', [0x09, 0x0A], FN.EQ, 11, 2000, 18000, 8000, 'n', { unit: 'Hz' }), amp('hiA', 'High Amp', [0x0B, 0x0C], 12)]);
+
+    /* pitch (function 3) */
+    const wave = (pg) => O('wav', 'LFO Waveshape', 0x1C, FN.PCH, pg, ['Triangle', 'Square'], 0), speed = (pg) => P('spd', 'LFO Speed', 0x1D, FN.PCH, pg, 0, 99, 20), depth = (pg) => P('dep', 'LFO Depth', 0x1E, FN.PCH, pg, 0, 99, 50);
+    if (c === 0 || c === 3) {
+      const t = b[A_PCH], fb = (pg) => P('pfb', 'Feedback', 0x20, FN.PCH, pg, 0, 99, 0, 'pct');
+      add('PITCH', 'Pitch', PCH[t] || '?', [O('pT', 'Pitch Mode', A_PCH, FN.PCH, 0, PCH, 1, { m: 1 }), O('pI', 'Input', 0x1B, FN.PCH, 1, ['Pre-EQ', 'Post-EQ'], 1),
+        ...(t <= 1 ? [wave(2), speed(3), depth(4), fb(5)] : t <= 3 ? [speed(2), depth(3), fb(4), O('trg', 'Trigger Flange', 0x25, FN.PCH, 5, ['Off', 'On'], 0)]
+          : t === 4 ? [P('det', 'Detune', 0x21, FN.PCH, 2, 0, 198, 99, 's99')] : [speed(2), depth(3)])]);
+    }
+    if (c === 1) add('PITCH', 'Leslie', b[0x23] ? (b[0x24] ? 'Fast' : 'Slow') : 'Motor off', [P('lSe', 'Stereo Separation', 0x22, FN.PCH, 0, 0, 99, 99), O('lMo', 'Motor', 0x23, FN.PCH, 1, ['Off', 'On'], 1),
+      O('lSp', 'Speed', 0x24, FN.PCH, 2, ['Slow', 'Fast'], 0), P('lHi', 'High Rotor Level', 0x0D, FN.EQ, 0, 0, 26, 20, 'db20', { unit: 'dB' })]);
+    if (c === 5) add('PITCH', 'Ring Mod', get(b, { a: [0x42, 0x43] }) + ' Hz', [P('rSh', 'Spectrum Shift', [0x42, 0x43], FN.PCH, 0, 1, 300, 100, 'n', { unit: 'Hz' }),
+      P('rOm', 'Output Mix  Down ↔ Up', 0x78, FN.PCH, 1, 0, 198, 99, 'bal'), P('rDm', 'Delay/Reverb  Down ↔ Up', 0x79, FN.PCH, 2, 0, 198, 99, 'bal')]);
+    if (c === 6) add('PITCH', 'Resonator', b[0x25] ? 'MIDI Gated' : 'Continuous', [O('sGa', 'Gate Mode', 0x25, FN.PCH, 0, ['Continuous', 'MIDI Gated'], 0), P('sDe', 'Decay', 0x1E, FN.PCH, 1, 0, 99, 50),
+      ...[0, 1, 2, 3, 4].map(i => P('sT' + i, 'Resonator ' + (i + 1) + ' Tune', 0x4B + i, FN.PCH, 2 + i, 0, 60, 24, 'semi', { unit: 'semi' }))]);
+
+    /* delay (function 2) */
+    if (c === 7) add('DELAY', 'Sampling', ['Looping', 'One Shot', 'Audio Trigger'][b[0x1F]] || '?', [O('sPl', 'Sample Playback', 0x1F, FN.DLY, 0, ['Looping', 'One Shot', 'Audio Trigger'], 1),
+      P('sSt', 'Sample Start', 0x18, FN.DLY, 1, 0, 150, 0, 'sec'), P('sLe', 'Sample Length', 0x19, FN.DLY, 2, 0, 155, 155, 'sec'), O('sAu', 'Audio Trigger Sampling', 0x23, FN.DLY, 3, ['Off', 'On'], 0),
+      O('sMi', 'MIDI Trigger', 0x24, FN.DLY, 4, ['Off', 'Gated', 'One Shot'], 0), P('sLo', 'MIDI Low Limit', 0x30, FN.DLY, 5, 0, 127, 0), P('sBa', 'MIDI Base Note', 0x26, FN.DLY, 6, 0, 127, 60), P('sHi', 'MIDI High Limit', 0x31, FN.DLY, 7, 0, 127, 127)]);
+    else if (c !== 4) {
+      const t = b[A_DLY], long = c === 2 || c === 3, max = long ? (t === 0 ? 1500 : 750) : c === 6 ? (t === 0 ? 720 : 320) : (t === 0 ? 800 : 400), dt = long ? 300 : 100;
+      const ps = [O('dT', 'Delay Type', A_DLY, FN.DLY, 0, c === 3 ? DLY : DLY.slice(0, 3), 1, { m: 1, plus: [3] })]; let pg = 1;
+      if (c === 0 || c === 2 || c === 3) ps.push(O('dI', 'Input 1', 0x28, FN.DLY, pg++, ['Pre-EQ', 'Post-EQ'], 1));
+      if (c !== 2) ps.push(P('dM', 'Input Mix  ' + { 0: '1 ↔ Pitch', 1: 'In ↔ Leslie', 3: '1 ↔ Pitch', 5: 'In ↔ Ring', 6: 'In ↔ Reso' }[c], 0x29, FN.DLY, pg++, 0, 198, 99, 'bal'));
+      if (t === 3 && c === 3) {
+        const cur = clamp(b[A_TAP], 0, 7), sum = TAPS.reduce((s, _, i) => s + (i === cur ? 0 : tapMs(b, i)), 0);
+        ps.push({ k: 'tap', n: 'Tap Number', a: [A_TAP], fn: FN.DLY, pg: 3, min: 0, max: 7, d: 0, f: F.one, tap: 1 });
+        TAPS.forEach((a, i) => {
+          const x = { pre: [FN.DLY, 3, i], hid: i !== cur }, tp = [
+            P('t' + i + 'd', 'Tap ' + (i + 1) + ' Delay', [a[0], a[1]], FN.DLY, 4, 1, i === cur ? clamp(1500 - sum, 1, 1493) : 1493, 125, 'n', { ...x, unit: 'ms' }), P('t' + i + 'v', 'Tap ' + (i + 1) + ' Volume', a[2], FN.DLY, 5, 0, 99, 50, 'n', x),
+            P('t' + i + 'p', 'Tap ' + (i + 1) + ' Pan', a[3], FN.DLY, 6, 0, 198, 99, 'bal', x), P('t' + i + 'f', 'Tap ' + (i + 1) + ' Feedback', a[4], FN.DLY, 7, 0, 99, 0, 'pct', x)];
+          (i === cur ? ps : hidden).push(...tp);
+        });
+        ps.push(P('tM', 'Master Feedback', 0x68, FN.DLY, 8, 0, 99, 0, 'pct'));
+      } else {
+        const st = t === 1;
+        ps.push(P('dLt', st ? 'Left Delay' : 'Delay', [0x2A, 0x2B], FN.DLY, pg++, 1, max, dt, 'n', { unit: 'ms' }), P('dLf', st ? 'Left Feedback' : 'Feedback', 0x2C, FN.DLY, pg++, 0, 99, 0, 'pct'));
+        const r = [P('dRt', 'Right Delay', [0x2D, 0x2E], FN.DLY, pg++, 1, max, dt, 'n', { unit: 'ms' }), P('dRf', 'Right Feedback', 0x2F, FN.DLY, pg++, 0, 99, 0, 'pct')];
+        (st ? ps : hidden).push(...r);
+      }
+      add('DELAY', 'Delay', DLY[t] || '?', ps);
+    }
+
+    /* reverb (function 1) */
+    if ([0, 1, 4, 5, 6].includes(c)) {
+      const t = b[A_REV], two = c === 4 ? ' 2' : ' 1', fx = { 0: 'Pitch', 1: 'Leslie', 5: 'Ring Mod', 6: 'Resonator' }[c]; let pg = 1;
+      const ps = [O('rT', 'Reverb Type', A_REV, FN.REV, 0, REV.map(n => n + two), 0, { m: 1 })];
+      if (c === 4) ps.push(O('rI1', 'Input', 0x34, FN.REV, pg++, ['Pre-EQ', 'Post-EQ'], 1));
+      else {
+        // stored values are the same in all chains (programs of the unit); the manual counts them differently for LESLIE, therefore w
+        ps.push(O('rI1', 'Input 1', 0x34, FN.REV, pg++, c === 0 ? ['Pre-EQ', 'Post-EQ', 'Pitch Output', 'Delay Mix Input'] : [c === 1 ? 'Pre-Leslie' : 'Input', (c === 1 ? 'Pre-Leslie' : 'Input') + ' (1)', fx + ' Output', 'Delay Mix Input'], c === 0 ? 3 : 2, c === 1 ? { w: 1 } : {}),
+          O('rI2', 'Input 2', 0x35, FN.REV, pg++, [fx + ' Output', 'Delay Output'], 1), P('rM', 'Input Mix  1 ↔ 2', 0x36, FN.REV, pg++, 0, 198, 99, 'bal'));
+      }
+      ps.push(P('rPd', 'Predelay', 0x37, FN.REV, pg++, 1, 140, 40, 'n', { unit: 'ms' }), P('rPm', 'Predelay Mix  Pre ↔ Post', 0x38, FN.REV, pg++, 0, 198, 198, 'bal'),
+        P('rDe', t === 4 ? 'Reverse Time' : 'Decay', 0x39, FN.REV, pg++, 0, 99, 50), P('rDi', 'Diffusion', 0x3A, FN.REV, pg++, 0, 8, 7, 'one'));
+      if (t !== 3) ps.push(P('rDn', 'Density', 0x3D, FN.REV, pg++, 0, 8, 7, 'one'));
+      ps.push(P('rLo', 'Low Decay', 0x3B, FN.REV, pg++, 0, 60, 60, 's60'), P('rHi', 'High Decay', 0x3C, FN.REV, pg++, 0, 60, 40, 's60'));
+      add('REVERB', 'Reverb', (REV[t] || '?') + two, ps);
+      if (t !== 4) add('GATE', 'Gate', '', [O('gO', 'Reverb Gate', 0x3E, FN.REV, pg++, ['Off', 'On'], 0), P('gH', 'Hold Time', 0x3F, FN.REV, pg++, 0, 99, 0), P('gR', 'Release Time', 0x40, FN.REV, pg++, 0, 99, 80), P('gL', 'Gated Level', 0x41, FN.REV, pg++, 0, 99, 0, 'pct')]);
+    }
+    if (c === 4) add('PITCH', 'Reverb Chorus', '', [O('pT', 'Reverb Chorus', A_PCH, FN.PCH, 0, ['Off', 'On'], 1), wave(1), speed(2), depth(3)]);
+
+    /* mix (function 8) */
+    const L = (k, n, a, pg, d, x) => P(k, n, a, FN.MIX, pg, 0, 99, d, 'n', x), dir = (n, pg, x) => L('dir', n, 0x46, pg, 99, x), mas = (pg, x) => L('mas', 'Master Effects', 0x47, pg, 50, x);
+    const fxl = (n, pg, x) => L('fxL', n, 0x48, pg, 50, x), dll = (pg, x) => L('dlL', 'Delay', 0x49, pg, 50, x), rvl = (pg, x) => L('rvL', 'Reverb', 0x4A, pg, 50, x);
+    if (c === 0 || c === 3 || c === 4) {
+      const t = b[A_MIX], x = t > 1 ? { w: 1 } : {}, pan = t > 1 && c !== 4;       // pages with panning/tremolo are not documented
+      add('MIX', 'Mix', '', [O('mT', 'Direct Signal', A_MIX, FN.MIX, 0, c === 4 ? ['Pre-EQ', 'Post-EQ'] : ['Pre-EQ', 'Post-EQ', 'Post-EQ Panning', 'Post-EQ Tremolo'], 0, { m: 1, plus: [2, 3] }),
+        ...(t === 0 ? [dir('Direct', 1, x), mas(2, x)] : [mas(1, x), dir('EQ', 2, x)]), ...(c !== 4 ? [fxl('Pitch', 3, x), dll(4, x)] : []), ...(c !== 3 ? [rvl(5, x)] : []),
+        ...(pan ? [L('paD', t === 2 ? 'Panning Depth' : 'Tremolo Depth', 0x7B, 0, 99, x), L('paS', t === 2 ? 'Panning Speed' : 'Tremolo Speed', 0x7A, 0, 29, x)] : [])]);
+    }
+    if (c === 1) add('MIX', 'Mix', '', [mas(0), fxl('Leslie', 1), dll(2), rvl(3)]);
+    if (c === 2) add('MIX', 'Mix', '', [mas(0), dir('EQ', 1), dll(2)]);
+    if (c === 5 || c === 6) add('MIX', 'Mix', '', [mas(0), dir('Direct', 1), fxl(c === 5 ? 'Ring Mod' : 'Resonator', 2), dll(3), rvl(4)]);
+    if (c === 7) add('MIX', 'Mix', '', [dir('Direct', 0), L('mas', 'Sample', 0x47, 1, 50)]);       // address of the sample level: Abl.
+
+    /* modulation (function 9) */
+    if (c !== 7) {
+      const T = modTargets(b);
+      for (const half of [0, 4]) { const ps = []; for (let i = half; i < half + 4; i++) {
+        const a = 0x50 + 3 * i, s = String(i + 1), x = { slot: i };
+        ps.push({ k: 'mS' + s, n: 'Mod ' + s + ' Source', a: [a], fn: FN.MOD, pg: 3 * i, min: 0, max: 126, d: 0, f: v => (SOURCES[v] || [0, String(v)])[1], o: SOURCES, ...x },
+          { k: 'mG' + s, n: 'Mod ' + s + ' Target', a: [a + 1], fn: FN.MOD, pg: 3 * i + 1, min: 0, max: 127, d: T[0][0], f: v => (T.find(e => e[0] === v) || [0, '0x' + v.toString(16)])[1], o: T, ...x },
+          P('mA' + s, 'Mod ' + s + ' Amplitude', a + 2, FN.MOD, 3 * i + 2, 0, 198, 99, 's99', x));
+      } add(half ? 'MOD2' : 'MOD1', half ? 'Mod 5–8' : 'Mod 1–4', '', ps); }
+    }
+    return { groups, all: [...groups.flatMap(g => g.ps), ...hidden] };
+  }
+
+  /** start program with the default values of the manual (parameter default chart); HOME = meaning of each byte in it */
+  const HOME = {}, INIT = new Array(SIZE).fill(0);
+  for (const c of [7, 6, 5, 1, 3, 4, 0]) { INIT[A_CFG] = c; for (let r = 0; r < 2; r++) for (const p of layout(INIT).all) { put(INIT, p, p.d); for (const a of p.a) HOME[a] = p.k; } }
+  setName(INIT, 'INIT');
+
+  /**
+   * After a change of chain or type. Many bytes have several meanings (e.g. reverb / multi tap). Bytes that are not used by the
+   * new layout go back to their HOME meaning; bytes that get another meaning start with the default; the rest is brought into range.
+   */
+  function refit(old, b) {
+    const was = {}, now = {}; for (const p of layout(old).all) for (const a of p.a) was[a] = p.k;
+    const fix = (p) => {
+      if (p.a.some(a => { const k = was[a] || HOME[a]; return k && k !== p.k; })) { put(b, p, p.d); return; }
+      const v = get(b, p);
+      if (p.o) { if (!p.o.some(e => e[0] === v)) put(b, p, p.d); } else if (v < p.min || v > p.max) put(b, p, clamp(v, p.min, p.max));
+    };
+    layout(b).all.filter(p => p.m).forEach(fix);
+    layout(b).all.filter(p => !p.m && !p.tap).forEach(fix);
+    for (const p of layout(b).all) for (const a of p.a) now[a] = 1;
+    for (const a in was) if (!now[a] && HOME[a] && HOME[a] !== was[a]) b[a] = INIT[a];
+    if (b[A_TAP] > 7) b[A_TAP] = 0;
+  }
+  function setChain(b, c) { const old = b.slice(); b[A_CFG] = c; refit(old, b); }
+
+  /** true when a program uses functions that only exist in the Plus software */
+  const needsPlus = (b) => b[A_CFG] > 4 || layout(b).all.some(p => p.plus && p.plus.includes(get(b, p)));
+  const code = (i) => String(i).padStart(2, '0');
+  return { HDR, EDIT, ALL, SIZE, pack, unpack, msgParam, msgDump, msgRequest, msgBank, parseDump, parseFile, getName, setName, CHAINS, layout, refit, setChain, get, put, INIT, needsPlus, code, A: { A_CFG, A_DLY, A_PCH, A_REV, A_MIX, A_TAP, A_NAME } };
+})();
+
+/* =====================================================================
+ *  Texts, helpers
+ * ===================================================================== */
+const T = {
+  in: ['Eingang', 'Input'], out: ['Ausgang', 'Output'], ch: ['Kanal', 'Channel'], none: ['– keiner –', '– none –'], test: ['Verbindung testen', 'Test connection'], settings: ['Einstellungen', 'Settings'],
+  modelT: ['Original: Software 1.x mit 5 Signalketten. Plus: Software 2.x mit 8 Signalketten, Multi Tap, Panning und Tremolo. Beide PAGE-Tasten zeigen die Version an.', 'Original: software 1.x with 5 chains. Plus: software 2.x with 8 chains, multi tap, panning and tremolo. Both PAGE buttons show the version.'],
+  files: ['Dateien', 'Files'], open: ['Datei öffnen…', 'Open file…'], filesNote: ['Geöffnete Dateien gelten nur für diese Sitzung. Klick auf ein Programm lädt es in den Edit-Buffer.', 'Opened files are kept for this session only. Click a program to load it into the edit buffer.'],
+  filesNone: ['Noch keine Datei geöffnet. „Datei öffnen…“ oder .syx-Dateien ins Fenster ziehen.', 'No file opened yet. Use “Open file…” or drop .syx files into the window.'], drop: ['.syx-Dateien hier ablegen', 'Drop .syx files here'],
+  nameT: ['Programmname, 14 Zeichen', 'Program name, 14 characters'], unsaved: ['● nicht gesichert', '● not saved'], cmpOn: ['A/B: ORIGINAL', 'A/B: ORIGINAL'], srcNew: ['NEU', 'NEW'], srcDev: ['GERÄT {p}', 'UNIT {p}'], srcEdit: ['EDIT-BUFFER', 'EDIT BUFFER'],
+  liveOff: ['Aus', 'Off'], liveOffT: ['Regler ändern nur den Editor', 'Controls change the editor only'], liveT: ['Jede Änderung geht sofort in den Edit-Buffer des Geräts', 'Every change goes to the edit buffer of the unit at once'],
+  undo: ['Rückgängig (Strg/⌘+Z)', 'Undo (Ctrl/⌘+Z)'], redo: ['Wiederholen (Strg/⌘+Y)', 'Redo (Ctrl/⌘+Y)'], cmpT: ['Geladenes Programm und Bearbeitung vergleichen', 'Compare the loaded program with your edit'],
+  initT: ['Startprogramm mit den Grundwerten des Handbuchs', 'Start program with the default values of the manual'], rndM: ['Zufall mild', 'Random mild'], rndW: ['Zufall wild', 'Random wild'], rndT: ['Signalkette, Mix und Modulation bleiben unverändert', 'Chain, mix and modulation stay as they are'],
+  toPos: ['Programm → Position…', 'Program → position…'], toPosT: ['Das Programm aus dem Editor im Quadraverb speichern', 'Store the program of the editor in the Quadraverb'], exportOne: ['Exportieren (.syx)…', 'Export (.syx)…'],
+  chain: ['Signalkette', 'Signal chain'], groups: ['Parametergruppen', 'Parameter groups'], plusOnly: ['nur Plus', 'Plus only'], pick: ['Gruppe oben wählen', 'Select a group above'], dbl: ['Doppelklick = Grundwert', 'Double click = default value'],
+  devProgs: ['Programme im Gerät', 'Programs in the unit'], devHint: ['Klick = wählen und laden, Doppelklick = Name ändern', 'Click = select and load, double click = rename'], actions: ['Aktionen', 'Actions'],
+  readNames: ['Alle Namen einlesen', 'Read all names'], readBank: ['Alle 100 Programme lesen → Datei…', 'Read all 100 programs → file…'], cancel: ['Abbrechen', 'Cancel'], close: ['Schließen', 'Close'], write: ['Schreiben', 'Write'],
+  log: ['MIDI-Log', 'MIDI log'], logClear: ['Leeren', 'Clear'],
+  stNo: ['Browser ohne Web MIDI', 'No Web MIDI in this browser'], stDenied: ['MIDI verweigert', 'MIDI denied'], stWait: ['MIDI-Freigabe…', 'MIDI permission…'], stNone: ['Kein Ausgang gewählt', 'No output selected'], stOut: ['Nur senden, kein Eingang', 'Send only, no input'],
+  stOk: ['Quadraverb verbunden', 'Quadraverb connected'], stMute: ['Keine Antwort', 'No answer'], stPorts: ['Bereit', 'Ready'],
+  banNo: ['Dieser Browser kann kein Web MIDI. Bitte Chrome oder Edge verwenden.', 'This browser has no Web MIDI. Please use Chrome or Edge.'], banDenied: ['MIDI-/SysEx-Zugriff wurde verweigert. Erlaube „MIDI-Geräte steuern“ in den Seiteneinstellungen und lade neu.', 'MIDI/SysEx access was denied. Allow “MIDI device control” in the site settings and reload.'],
+  banMute: ['Der Quadraverb antwortet nicht. Am Gerät: MIDI-Taste, mit PAGE bis SYSEX ENABLE, mit VALUE auf ON. Ab Werk steht es auf OFF. Außerdem beide MIDI-Kabel prüfen.', 'The Quadraverb does not answer. On the unit: MIDI button, PAGE to SYSEX ENABLE, VALUE to ON. The factory setting is OFF. Also check both MIDI cables.'],
+  testOk: ['Der Quadraverb antwortet.', 'The Quadraverb answers.'], timeout: ['Keine Antwort vom Quadraverb', 'No answer from the Quadraverb'], noOut: ['Kein MIDI-Ausgang gewählt', 'No MIDI output selected'], busy: ['Es läuft noch eine Übertragung.', 'A transfer is still running.'],
+  load: ['Laden', 'Load'], export: ['Exportieren…', 'Export…'], insert: ['Einfügen…', 'Insert…'], insertT: ['Das Programm aus dem Editor in diese Bank einfügen', 'Insert the program of the editor into this bank'], insertHere: ['Hier das Editor-Programm einfügen', 'Insert the editor program here'],
+  toDev: ['→ Quadraverb…', '→ Quadraverb…'], toDevT: ['Alle 100 Programme dieser Bank in den Quadraverb schreiben', 'Write all 100 programs of this bank to the Quadraverb'], modified: ['geändert', 'modified'], remove: ['Aus der Liste entfernen', 'Remove from the list'],
+  removeQ: ['„{n}“ enthält nicht exportierte Änderungen. Trotzdem entfernen?', '“{n}” contains changes that were not exported. Remove anyway?'], removeB: ['Entfernen', 'Remove'],
+  dirtyT: ['Nicht gesicherte Änderungen', 'Changes not saved'], dirtyQ: ['„{n}“ wurde geändert und nicht gesichert.', '“{n}” was changed and not saved.'], discard: ['Verwerfen', 'Discard'], exportFirst: ['Erst exportieren', 'Export first'],
+  onlySyx: ['{f}: nur .syx-Dateien', '{f}: .syx files only'], noProg: ['{f}: keine Quadraverb-Programme gefunden', '{f}: no Quadraverb programs found'], skipped: ['{f}: {n} Meldungen oder Programme übersprungen', '{f}: {n} messages or programs skipped'], added: ['{f}: {n} Programme geöffnet', '{f}: {n} programs opened'],
+  posT: ['Programm speichern', 'Store program'], posL: ['Position im Quadraverb', 'Position in the Quadraverb'], posWhat: ['Programm „{n}“ schreiben nach', 'Write program “{n}” to'], posWarn: ['Das Programm auf Position {p} wird überschrieben.', 'The program at position {p} will be overwritten.'], posOk: ['Gespeichert auf Position {p}', 'Stored at position {p}'], next: ['Weiter', 'Next'],
+  bankT: ['Bank in den Quadraverb schreiben', 'Write bank to the Quadraverb'], bankWhat: ['Bank „{n}“ schreiben nach', 'Write bank “{n}” to'], bankWarn: ['Alle 100 Programme im Gerät werden überschrieben. Der Editor legt keine Sicherung an.', 'All 100 programs in the unit will be overwritten. The editor makes no backup.'], bankOk: ['Alle 100 Programme geschrieben und geprüft', 'All 100 programs written and verified'],
+  plusWarn: ['{n} Programme nutzen Funktionen, die nur die Plus-Software kennt.', '{n} programs use functions that only exist in the Plus software.'], plusOne: ['Dieses Programm nutzt Funktionen, die nur die Plus-Software kennt.', 'This program uses functions that only exist in the Plus software.'],
+  reading: ['Lese Programm {p}', 'Reading program {p}'], writing: ['Schreibe Programm {p}', 'Writing program {p}'], readOk: ['100 Programme gesichert: {f}', '100 programs saved: {f}'], namesOk: ['Namen eingelesen', 'Names read'], cancelled: ['Abgebrochen', 'Cancelled'],
+  failT: ['Übertragung unvollständig', 'Transfer incomplete'], failB: ['Nicht bestätigt: Position {l}', 'Not confirmed: position {l}'], failStop: ['Nach 3 Fehlern in Folge abgebrochen.', 'Stopped after 3 errors in a row.'], retry: ['Diese erneut schreiben', 'Write these again'], verify: ['Position {p}: Das Gerät hat andere Daten zurückgemeldet', 'Position {p}: the unit returned different data'],
+  renT: ['Name von Programm {p}', 'Name of program {p}'], renH: ['Der Name wird sofort im Gerät gespeichert.', 'The name is stored in the unit at once.'], ok: ['OK', 'OK'], saved: ['Gesichert: {f}', 'Saved: {f}'], sendIgnored: ['Programm vom Gerät nicht geladen, weil der Editor ungesicherte Änderungen enthält.', 'Program from the unit was not loaded because the editor has unsaved changes.'], fromDev: ['Programm vom Gerät geladen', 'Program received from the unit'],
+  insT: ['Programm einfügen', 'Insert program'], insL: ['Position in „{n}“', 'Position in “{n}”'], insOk: ['Eingefügt auf Position {p}', 'Inserted at position {p}'],
+  setDev: ['Einstellungen am Quadraverb (MIDI-Taste, Seiten mit PAGE)', 'Settings on the Quadraverb (MIDI button, pages with PAGE)'], setDevS: [['MIDI CHANNEL wie oben im Editor', 'PROGRAM CHANGE: ON', 'SYSEX ENABLE: ON'], ['MIDI CHANNEL as at the top of the editor', 'PROGRAM CHANGE: ON', 'SYSEX ENABLE: ON']],
+  expert: ['Experte', 'Expert'], setPacing: ['Abstand der Live-Werte (ms)', 'Interval of live values (ms)'], setTimeout: ['Wartezeit auf Antwort (ms)', 'Wait for an answer (ms)'], setRetries: ['Wiederholungen', 'Retries'], setSettle: ['Pause nach dem Schreiben (ms)', 'Pause after writing (ms)'],
+  setWheel: ['Mausrad auf Reglern', 'Mouse wheel on sliders'], wh_focus: ['nach Anklicken', 'after a click'], wh_off: ['aus', 'off'], lang: ['Sprache', 'Language'], model: ['Software', 'Software']
+};
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+function h(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) { if (v == null || v === false) continue; if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k in e && typeof v === 'boolean') e[k] = v; else e.setAttribute(k, v); }
+  e.append(...kids.flat(3).filter(x => x != null && x !== false)); return e;
+}
+const Settings = {
+  KEY: 'quadraverb.settings', data: { lang: 'de', model: 'orig', inId: '', inName: '', outId: '', outName: '', channel: 1, live: true, logOpen: false, pacing: 80, timeout: 1500, retries: 2, settle: 150, wheel: 'focus' },
+  load() {
+    try { Object.assign(this.data, JSON.parse(localStorage.getItem(this.KEY) || '{}')); } catch (e) { /* ignore */ }
+    const d = this.data; d.channel = clamp(d.channel | 0 || 1, 1, 16); d.pacing = clamp(+d.pacing || 80, 20, 500); d.timeout = clamp(+d.timeout || 1500, 200, 10000); d.retries = clamp(d.retries | 0, 0, 5); d.settle = clamp(+d.settle || 150, 50, 2000);
+    if (d.model !== 'plus') d.model = 'orig'; if (d.lang !== 'en') d.lang = 'de';
+  },
+  save() { try { localStorage.setItem(this.KEY, JSON.stringify(this.data)); } catch (e) { /* ignore */ } },
+  set(k, v) { this.data[k] = v; this.save(); }
+};
+Settings.load(); const S = Settings.data;
+const t = (k, v) => { let s = (T[k] || [k, k])[S.lang === 'en' ? 1 : 0]; if (v && typeof s === 'string') for (const x in v) s = s.split('{' + x + '}').join(v[x]); return s; };
+/** last known names of the 100 programs in the unit (display only, the names themselves are part of the programs) */
+const Names = {
+  KEY: 'quadraverb.names', list: new Array(100).fill(''),
+  load() { try { const l = JSON.parse(localStorage.getItem(this.KEY) || '[]'); if (Array.isArray(l)) this.list = this.list.map((_, i) => typeof l[i] === 'string' ? l[i].slice(0, 14) : ''); } catch (e) { /* ignore */ } },
+  set(i, n) { this.list[i] = n; try { localStorage.setItem(this.KEY, JSON.stringify(this.list)); } catch (e) { /* ignore */ } },
+  full(i) { const n = this.list[i].trim(); return Q.code(i) + (n ? ' · ' + n : ''); }
+};
+Names.load();
+class TimeoutError extends Error {} class CancelError extends Error {}
+const hex = (b) => { const a = Array.from(b.length > 40 ? b.slice(0, 24) : b, x => x.toString(16).padStart(2, '0').toUpperCase()).join(' '); return b.length > 40 ? a + ' … (' + b.length + ' Bytes)' : a; };
+const Log = {
+  add(c, s) { const l = $('#log'), end = l.scrollHeight - l.scrollTop - l.clientHeight < 30; l.append(h('div', { class: c }, new Date().toTimeString().slice(0, 8) + ' ' + s)); while (l.children.length > 500) l.firstChild.remove(); if (end) l.scrollTop = l.scrollHeight; },
+  tx(b) { this.add('tx', '→ ' + hex(b)); }, rx(b) { this.add('rx', '← ' + hex(b)); }, note(s) { this.add('nt', '· ' + s); }, err(s) { this.add('er', '✗ ' + s); }
+};
+function toast(s, c = 'info', ms = 3500) { const e = h('div', { class: 'toast ' + c }, s); $('#toasts').append(e); setTimeout(() => e.remove(), ms); }
+const fail = (e) => { if (e instanceof CancelError) return; Log.err(e.message); toast(e.message, 'err', 5000); };
+const Banner = {
+  items: new Map(), set(k, key) { this.items.set(k, key); this.render(); }, clear(k) { if (this.items.delete(k)) this.render(); },
+  render() { $('#banner').replaceChildren(...[...this.items].map(([k, key]) => h('div', { class: 'b', 'data-b': k }, h('span', null, '⚠ ' + t(key)), h('button', { onclick: () => this.clear(k) }, 'OK')))); }
+};
+/** buttons: { label, value | () => value, primary, danger }; Escape = null */
+function modal({ title, body, buttons }) {
+  return new Promise(res => {
+    const prev = document.activeElement;
+    const done = (v) => { back.remove(); document.removeEventListener('keydown', key, true); if (prev && prev.focus) prev.focus(); res(v); };
+    const val = (b) => typeof b.value === 'function' ? b.value() : b.value;
+    const key = (e) => { if (back !== $('#modalRoot').lastChild) return; if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); done(null); } else if (e.key === 'Enter' && e.target.tagName === 'INPUT') { const p = buttons.find(b => b.primary); if (p) { e.preventDefault(); done(val(p)); } } };
+    const back = h('div', { class: 'back' }, h('div', { class: 'modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': title }, h('h3', null, title), h('div', { class: 'mb' }, body),
+      h('div', { class: 'mf' }, buttons.map(b => h('button', { class: b.primary ? 'primary' : b.danger ? 'danger' : '', onclick: () => done(val(b)) }, b.label)))));
+    $('#modalRoot').append(back); document.addEventListener('keydown', key, true);
+    const f = $('.mb input[type=text]', back) || $('.mb select', back) || $('.mf button', back); f.focus(); if (f.select) f.select();
+  });
+}
+const ask = (title, text, ok, danger) => modal({ title, body: text, buttons: [{ label: t('cancel'), value: null }, { label: ok, value: true, danger, primary: !danger }] });
+const Menu = {
+  cur: null,
+  close() { if (this.cur) { this.cur.m.remove(); this.cur.off(); this.cur = null; } },
+  show(anchor, items) {
+    this.close();
+    const m = h('div', { class: 'menu', role: 'menu' }, items.map(i => h('button', { role: 'menuitem', disabled: !!i.disabled, onclick: () => { this.close(); i.action(); } }, i.label))); document.body.append(m);
+    const r = anchor.getBoundingClientRect(); m.style.left = Math.max(4, Math.min(r.left, innerWidth - m.offsetWidth - 8)) + 'px'; m.style.top = Math.max(4, Math.min(r.bottom + 2, innerHeight - m.offsetHeight - 8)) + 'px';
+    const out = (e) => { if (!m.contains(e.target)) this.close(); }, esc = (e) => { if (e.key === 'Escape') { e.stopPropagation(); this.close(); anchor.focus(); } };
+    document.addEventListener('pointerdown', out, true); document.addEventListener('keydown', esc, true);
+    this.cur = { m, off: () => { document.removeEventListener('pointerdown', out, true); document.removeEventListener('keydown', esc, true); } }; const f = $('button:not(:disabled)', m); if (f) f.focus();
+  }
+};
+/** asks for the location first (Chrome/Edge save dialog), otherwise a normal download; null = cancelled */
+async function pickSave(name) {
+  if (typeof window.showSaveFilePicker === 'function') {
+    try { const fh = await window.showSaveFilePicker({ suggestedName: name, types: [{ description: 'SysEx (.syx)', accept: { 'application/octet-stream': ['.syx'] } }] });
+      return { name: fh.name || name, async write(d) { const w = await fh.createWritable(); await w.write(new Blob([Uint8Array.from(d)])); await w.close(); } }; }
+    catch (e) { if (e && e.name === 'AbortError') return null; Log.note('save dialog not available, using download'); }
+  }
+  return { name, async write(d) { const u = URL.createObjectURL(new Blob([Uint8Array.from(d)], { type: 'application/octet-stream' })), a = h('a', { href: u, download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 10000); } };
+}
+const safeName = (s) => (s || '').replace(/[^\p{L}\p{N} ._+-]/gu, '').trim().replace(/\s+/g, '_') || 'Quadraverb';
+async function saveFile(name, data) { const f = await pickSave(name); if (!f) return false; await f.write(data); toast(t('saved', { f: f.name }), 'ok'); return true; }
+
+/* =====================================================================
+ *  MIDI ports, requests to the unit
+ * ===================================================================== */
+const Midi = {
+  access: null, input: null, output: null, state: 'init', buf: null,
+  async init() {
+    if (!navigator.requestMIDIAccess) { this.state = 'no'; Banner.set('midi', 'banNo'); return; }
+    this.state = 'wait'; UI.status();
+    try { this.access = await navigator.requestMIDIAccess({ sysex: true }); this.state = 'ready'; this.access.onstatechange = () => UI.ports(); }
+    catch (e) { this.state = 'denied'; Log.err(e.message || String(e)); Banner.set('midi', 'banDenied'); }
+  },
+  list(kind) { return this.access ? [...this.access[kind].values()].filter(p => p.state !== 'disconnected') : []; },
+  use(input, output) {
+    const same = input === this.input && output === this.output; if (same) return;
+    if (this.input && this.input !== input) this.input.onmidimessage = null;
+    this.input = input; this.output = output; this.buf = null; Dev.alive = null; Live.stale = true; Banner.clear('mute');
+    if (input) input.onmidimessage = (e) => { try { this.rx(e.data); } catch (x) { Log.err('rx: ' + x.message); } };
+    App.connected();
+  },
+  send(bytes) { if (!this.output) throw new Error(t('noOut')); this.output.send(bytes); Log.tx(bytes); },
+  rx(data) {
+    const d = Array.from(data).filter(x => x < 0xF8); if (!d.length) return;
+    if (d[0] === 0xF0) this.buf = []; else if (d[0] >= 0x80 && d[0] !== 0xF7) this.buf = null;       // SysEx may arrive in pieces
+    if (this.buf) { for (const x of d) this.buf.push(x); if (d[d.length - 1] === 0xF7) { const m = this.buf; this.buf = null; Log.rx(m); Dev.receive(m); } else if (this.buf.length > 20000) this.buf = null; return; }
+    if ((d[0] & 0xF0) === 0xC0 && d[1] < 100 && (d[0] & 15) === S.channel - 1) App.selected(d[1]);
+  }
+};
+const Dev = {
+  prog: null, sent: 0, alive: null, waiting: null, chain: Promise.resolve(),
+  receive(m) {
+    const d = Q.parseDump(m); if (!d) return;
+    this.setAlive(true);
+    if (this.waiting && d.programs.length === 1 && (d.prog === this.waiting.prog || this.waiting.prog === Q.EDIT)) { const w = this.waiting; this.waiting = null; clearTimeout(w.timer); w.res(d.programs[0]); return; }
+    if (!this.waiting && !Transfer.active && d.programs.length === 1) App.unsolicited(d);
+  },
+  setAlive(v) { this.alive = v; if (v) Banner.clear('mute'); else Banner.set('mute', 'banMute'); UI.status(); },
+  /** one request at a time; the answer is a dump with the same program number */
+  request(prog, retries = S.retries) {
+    const run = async () => {
+      for (let n = 0; ; n++) {
+        if (Transfer.active && Transfer.active.cancelled) throw new CancelError(t('cancelled'));
+        try { return await new Promise((res, rej) => { this.waiting = { prog, res, timer: setTimeout(() => { this.waiting = null; rej(new TimeoutError(t('timeout'))); }, S.timeout) }; try { Midi.send(Q.msgRequest(prog)); } catch (e) { clearTimeout(this.waiting.timer); this.waiting = null; rej(e); } }); }
+        catch (e) { if (!(e instanceof TimeoutError)) throw e; if (n >= retries) { this.setAlive(false); throw e; } }
+      }
+    };
+    const p = this.chain.then(run, run); this.chain = p.catch(() => {}); return p;
+  },
+  select(i) { Midi.send([0xC0 | (S.channel - 1), i]); this.prog = i; this.sent = Date.now(); UI.grid(); },
+  /** write one program and read it back; the unit itself sends no confirmation */
+  async store(i, bytes) {
+    for (let n = 0; ; n++) {
+      if (Transfer.active && Transfer.active.cancelled) throw new CancelError(t('cancelled'));
+      Midi.send(Q.msgDump(i, bytes)); await sleep(60 + S.settle);
+      const back = await this.request(i);
+      if (back.every((x, k) => k >= 0x7C || x === bytes[k])) { Names.set(i, Q.getName(bytes)); return; }
+      if (n >= S.retries) throw new Error(t('verify', { p: Q.code(i) }));
+    }
+  }
+};
+
+/* =====================================================================
+ *  Live: single values with the edit message, whole programs into the edit buffer (program 100)
+ * ===================================================================== */
+const Live = {
+  whole: null, vals: new Map(), timer: null, next: 0,
+  /** true while the edit buffer of the unit may hold another program than the editor: then the next change sends the whole program */
+  stale: true,
+  program(bytes, force) { if (!Midi.output || (!force && !S.live)) { this.stale = true; return; } this.stale = false; this.vals.clear(); this.whole = bytes.slice(); this.run(); },
+  value(p, v) {
+    if (!Midi.output || !S.live) { this.stale = true; return; }
+    if (p.w || this.whole || this.stale) { this.program(Editor.bytes); return; }
+    this.vals.delete(p.k); this.vals.set(p.k, [p, v]); this.run();
+  },
+  drop() { this.whole = null; this.vals.clear(); this.stale = true; },
+  run() { if (!this.timer) this.timer = setTimeout(() => { this.timer = null; this.flush(); }, Math.max(0, this.next - performance.now())); },
+  flush() {
+    if (Transfer.active) return;                                   // continued by Transfer when it ends
+    if (!Midi.output) { this.drop(); return; }
+    try {
+      if (this.whole) { const b = this.whole; this.whole = null; Midi.send(Q.msgDump(Q.EDIT, b)); this.next = performance.now() + Math.max(250, S.pacing); }
+      else if (this.vals.size) { const [k, [p, v]] = this.vals.entries().next().value; this.vals.delete(k); if (p.pre) Midi.send(Q.msgParam(...p.pre)); Midi.send(Q.msgParam(p.fn, p.pg, v)); this.next = performance.now() + S.pacing; }
+    } catch (e) { fail(e); }
+    if (this.whole || this.vals.size) this.run();
+  }
+};
+
+/* =====================================================================
+ *  Editor
+ * ===================================================================== */
+const Editor = {
+  bytes: Q.INIT.slice(), orig: Q.INIT.slice(), source: { type: 'new' }, undoS: [], redoS: [], lastKey: null, lastT: 0, dirty: false, comparing: false, touched: false,
+  get name() { return Q.getName(this.bytes); },
+  load(bytes, source, send) {
+    this.compare(false, false); this.bytes = bytes.slice(); this.orig = bytes.slice(); this.source = source; this.undoS = []; this.redoS = []; this.lastKey = null; this.dirty = false; this.touched = true;
+    UI.editor(); UI.marks(); if (S.model === 'orig' && Q.needsPlus(bytes)) toast(t('plusOne'), 'warn', 5000);
+    if (send) Live.program(this.bytes, true); else Live.stale = source.type !== 'dev' && source.type !== 'edit';
+  },
+  /** mut changes the bytes; p = a single parameter that can be sent on its own */
+  change(mut, key, p) {
+    this.compare(false, false); const before = this.bytes.slice(); mut(this.bytes); if (before.every((x, i) => x === this.bytes[i])) return;
+    const now = performance.now(); if (!(key && key === this.lastKey && now - this.lastT < 1200)) { this.undoS.push(before); if (this.undoS.length > 300) this.undoS.shift(); this.redoS = []; }
+    this.lastKey = key; this.lastT = now; this.dirty = true; this.touched = true; UI.editor();
+    if (p) Live.value(p, Q.get(this.bytes, p)); else Live.program(this.bytes);
+  },
+  set(p, v, key) {
+    v = p.o ? v : clamp(Math.round(v), p.min, p.max);
+    if (p.m) this.change(b => { const old = b.slice(); Q.put(b, p, v); Q.refit(old, b); }, null);
+    else this.change(b => Q.put(b, p, v), key || p.k, p);
+  },
+  /** tap selection only: no undo step, nothing to save */
+  tap(i) { this.bytes[Q.A.A_TAP] = i; UI.editor(); const p = Q.layout(this.bytes).all.find(x => x.tap); if (p) Live.value(p, i); },
+  chain(c) { if (c !== this.bytes[Q.A.A_CFG]) this.change(b => Q.setChain(b, c), null); },
+  rename(s) { this.change(b => Q.setName(b, s), 'name'); },
+  step(from, to) { if (!from.length) return; this.compare(false, false); to.push(this.bytes.slice()); this.bytes = from.pop(); this.lastKey = null; this.dirty = true; UI.editor(); Live.program(this.bytes); },
+  undo() { this.step(this.undoS, this.redoS); }, redo() { this.step(this.redoS, this.undoS); },
+  compare(on, send = true) { if (on === this.comparing) return; this.comparing = on; $('#editorPanel').classList.toggle('comparing', on); $('#eCmp').classList.toggle('on', on); if (send) Live.program(on ? this.orig : this.bytes, true); else Live.stale = true; },
+  saved(source) { if (source) this.source = source; this.orig = this.bytes.slice(); this.dirty = false; UI.editor(); UI.marks(); },
+  random(wild) {
+    const R = Math.random, list = (b, m) => Q.layout(b).groups.filter(g => g.id !== 'MIX' && !g.id.startsWith('MOD')).flatMap(g => g.ps).filter(p => !!p.m === m && !p.tap);
+    const opt = (p) => { const o = p.o.filter(e => !(p.plus && S.model === 'orig' && p.plus.includes(e[0]))); return o[Math.floor(R() * o.length)][0]; };
+    this.change(b => {
+      for (const p of list(b, true)) if (wild || R() < 0.1) { const old = b.slice(); Q.put(b, p, opt(p)); Q.refit(old, b); }
+      for (const p of list(b, false)) {
+        if (!wild && R() > 0.4) continue;
+        if (p.o) { if (wild || R() < 0.25) Q.put(b, p, opt(p)); continue; }
+        const fb = /feedback/i.test(p.n), a = p.k.endsWith('A'), lo = a ? 160 : p.min, hi = fb ? Math.min(65, p.max) : a ? 400 : p.max;      // no endless feedback, EQ at most ±6 dB
+        Q.put(b, p, Math.round(wild ? lo + R() * (hi - lo) : clamp(Q.get(b, p) + (R() * 2 - 1) * (p.max - p.min) * 0.12, p.min, Math.max(hi, Q.get(b, p)))));
+      }
+    }, null);
+  }
+};
+
+/* =====================================================================
+ *  Opened files (this session only)
+ * ===================================================================== */
+const Sources = {
+  list: [], n: 0,
+  get(id) { return this.list.find(s => s.id === id) || null; },
+  add(name, file, programs) { const s = { id: 's' + (++this.n), name, file, programs, bank: programs.length === 100, mod: new Set(), open: true }; this.list.forEach(x => { x.open = false; }); this.list.push(s); UI.files(s.id); return s; }
+};
+
+/* =====================================================================
+ *  UI
+ * ===================================================================== */
+const ICONS = {
+  EQ: '<path d="M4 3v16M11 3v16M18 3v16"/><path d="M1.5 13h5M8.500 7h5M15.500 11h5"/>',
+  PITCH: '<path d="M2 11c3-9 6-9 9 0s6 9 9 0"/>', LESLIE: '<circle cx="11" cy="11" r="8"/><path d="M11 11 17 6M11 11 5 16"/><circle cx="11" cy="11" r="1.5"/>',
+  RING: '<circle cx="8" cy="11" r="6"/><circle cx="14" cy="11" r="6"/>', RESO: '<path d="M2 11h2l2-8 2.500 15 2.500-12 2 8 2-5 1.500 2H20"/>',
+  DELAY: '<path d="M4 3v16M9.500 6v10M14.500 8.500v5M19 10v2"/>', REVERB: '<path d="M4 19V9a7 7 0 0 1 14 0v10"/><path d="M8 19V10a3 3 0 0 1 6 0v9"/>', SAMPLE: '<path d="M2 11h1M5 7v8M8 4v14M11 8v6M14 3v16M17 7v8M20 11h0"/>'
+};
+const Wheel = {
+  acc: 0, el: null,
+  on(e, el, p) { if (S.wheel === 'off' || document.activeElement !== el) return; e.preventDefault(); if (this.el !== el) { this.el = el; this.acc = 0; } this.acc += e.deltaMode ? -e.deltaY * 25 : -e.deltaY; const n = Math.trunc(this.acc / 50); if (n) { this.acc -= n * 50; const q = UI.cur(p); Editor.set(q, Q.get(Editor.bytes, q) + n, 'w' + p.k); } }
+};
+const UI = {
+  fields: [null, null, null, null], rows: [], sig: '', lay: null,
+  cur(p) { return this.lay.all.find(x => x.k === p.k) || p; },
+  texts() {
+    document.documentElement.lang = S.lang;
+    $$('[data-t]').forEach(e => { e.textContent = t(e.dataset.t); }); $$('[data-tt]').forEach(e => { e.title = t(e.dataset.tt); if (!e.textContent.trim() || e.tagName !== 'BUTTON') e.setAttribute('aria-label', t(e.dataset.tt)); }); $$('[data-ta]').forEach(e => e.setAttribute('aria-label', t(e.dataset.ta)));
+    $$('#langSeg button').forEach(b => b.classList.toggle('on', b.dataset.lang === S.lang)); $$('#modelSeg button').forEach(b => b.classList.toggle('on', b.dataset.model === S.model));
+    this.sig = ''; Banner.render(); this.ports(); this.editor(); this.files(); this.grid();
+  },
+  status() {
+    const M = Midi, both = M.input && M.output;
+    const [c, k] = { no: ['err', 'stNo'], denied: ['err', 'stDenied'], wait: ['warn', 'stWait'], init: ['warn', 'stWait'] }[M.state] || (!M.output ? ['warn', 'stNone'] : !M.input ? ['warn', 'stOut'] : Dev.alive === true ? ['ok', 'stOk'] : Dev.alive === false ? ['err', 'stMute'] : ['warn', 'stPorts']);
+    $('#status').className = 'status ' + c; $('#statusTxt').textContent = t(k);
+    $$('.needs-io').forEach(b => { b.disabled = !both || !!Transfer.active; }); $$('#devGrid button').forEach(b => { b.disabled = !M.output || !!Transfer.active; });
+  },
+  ports() {
+    const pick = (sel, kind, key) => {
+      const l = Midi.list(kind), cur = l.find(p => p.id === S[key + 'Id']) || (S[key + 'Name'] && l.find(p => p.name === S[key + 'Name'])) || null;
+      $(sel).replaceChildren(h('option', { value: '' }, t('none')), ...l.map(p => h('option', { value: p.id }, p.name))); $(sel).value = cur ? cur.id : ''; return cur;
+    };
+    Midi.use(pick('#selIn', 'inputs', 'in'), pick('#selOut', 'outputs', 'out')); this.status();
+  },
+  /* --- editor --- */
+  editor() {
+    const b = Editor.bytes, lay = this.lay = Q.layout(b), A = Q.A;
+    const sig = [b[A.A_CFG], b[A.A_DLY], b[A.A_PCH], b[A.A_REV], b[A.A_MIX], b[A.A_TAP], S.model, S.lang].join();
+    if (sig !== this.sig) { this.sig = sig; this.chain(); this.groupsRow(); this.cards(); } else this.blocks();
+    for (const r of this.rows) r.upd();
+    const n = $('#edName'); if (document.activeElement !== n) n.value = Editor.name;
+    $('#edDirty').textContent = Editor.dirty ? t('unsaved') : ''; $('#eUndo').disabled = !Editor.undoS.length; $('#eRedo').disabled = !Editor.redoS.length;
+    const s = Editor.source, so = s.type === 'src' && Sources.get(s.id);
+    $('#edSource').textContent = s.type === 'dev' ? t('srcDev', { p: Q.code(s.idx) }) : s.type === 'edit' ? t('srcEdit') : so ? (so.bank ? Q.code(s.idx) + ' · ' : '') + so.name : t('srcNew'); $('#edSource').title = $('#edSource').textContent;
+    $$('#liveSeg button').forEach(x => x.classList.toggle('on', (x.dataset.live === '1') === S.live));
+  },
+  /** the chain as picture: one block per effect in signal order; a click opens the effect in a field */
+  chain() {
+    const c = Editor.bytes[Q.A.A_CFG], C = Q.CHAINS[c], flow = h('div', { class: 'cflow' });
+    C.blocks.forEach((id, i) => {
+      const g = this.lay.groups.find(x => x.id === id), ic = id === 'PITCH' ? { 1: 'LESLIE', 5: 'RING', 6: 'RESO' }[c] || 'PITCH' : c === 7 ? 'SAMPLE' : id;
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('viewBox', '0 0 22 22'); svg.setAttribute('aria-hidden', 'true'); svg.innerHTML = ICONS[ic];
+      if (i) flow.append(h('span', { class: 'carr' }));
+      flow.append(h('button', { class: 'cblk', 'data-blk': id, onclick: () => this.toggle(id) }, svg, h('span', { class: 'ct' }, h('b', null, g.title.toUpperCase()), h('span', null, g.sub)), h('i')));
+    });
+    $('#chainView').replaceChildren(h('div', { class: 'cn' }, h('span', null, t('chain').toUpperCase()), h('b', null, C.name)), flow);
+    $('#chainBtns').replaceChildren(...Q.CHAINS.map((x, i) => (!x.plus || S.model === 'plus' || i === c) && h('button', { 'data-chain': i, class: i === c ? 'on' : '', 'aria-pressed': String(i === c), title: x.name + (x.plus ? ' (' + t('plusOnly') + ')' : ''), onclick: () => Editor.chain(i) }, x.code)).filter(Boolean));
+    this.blocks();
+  },
+  blocks() { $$('.cblk').forEach(e => { const id = e.dataset.blk, g = this.lay.groups.find(x => x.id === id), on = this.fields.includes(id); e.classList.toggle('on', on); e.setAttribute('aria-pressed', String(on)); if (g) $('.ct span', e).textContent = g.sub; }); },
+  groupsRow() { $('#grpBtns').replaceChildren(...this.lay.groups.map(g => h('button', { 'data-grp': g.id, onclick: () => this.toggle(g.id) }, g.title))); },
+  /** orange button: into the first free field; turquoise button: clears the field */
+  toggle(id) { const k = this.fields.indexOf(id); if (k >= 0) this.fields[k] = null; else { const f = this.fields.indexOf(null); if (f < 0) return; this.fields[f] = id; } this.cards(); this.blocks(); },
+  cards() {
+    this.rows = [];
+    this.fields = this.fields.map(id => id && this.lay.groups.some(g => g.id === id) ? id : null);
+    $('#grpFields').replaceChildren(...this.fields.map((id, k) => {
+      if (!id) return h('div', { class: 'gfield empty', 'data-field': k }, t('pick'));
+      const g = this.lay.groups.find(x => x.id === id), card = h('div', { class: 'card' }, h('h4', null, g.title));
+      if (id.startsWith('MOD')) for (let i = 0; i < g.ps.length; i += 3) { const [a, b, c] = g.ps.slice(i, i + 3); card.append(h('div', { class: 'mslot' }, h('div', { class: 'pl' }, 'Mod ' + (a.slot + 1)), this.select(a), this.select(b), this.slider(c))); }
+      else for (const p of g.ps) card.append(p.tap ? this.taps(p) : p.o ? this.selRow(p) : this.slider(p));
+      return h('div', { class: 'gfield filled', 'data-field': k, 'data-grp': id }, card);
+    }));
+    $$('#grpBtns button').forEach(b => { const on = this.fields.includes(b.dataset.grp); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+    for (const r of this.rows) r.upd();
+  },
+  select(p) {
+    const el = h('select', { 'aria-label': p.n, title: p.n, 'data-p': p.k }, p.o.filter(e => !(p.plus && p.plus.includes(e[0]) && S.model === 'orig' && Q.get(Editor.bytes, p) !== e[0])).map(([v, l]) => h('option', { value: v }, l)));
+    el.onchange = () => Editor.set(p, +el.value);
+    this.rows.push({ upd: () => { const v = Q.get(Editor.bytes, p); if (![...el.options].some(o => +o.value === v)) el.append(h('option', { value: v }, p.f(v))); el.value = v; el.classList.toggle('chg', v !== Q.get(Editor.orig, p)); } });
+    return el;
+  },
+  selRow(p) { const row = h('div', { class: 'prow sel2' }, h('div', { class: 'pl' }, p.n), this.select(p)); this.rows.push({ upd: () => row.classList.toggle('changed', p.a.some(a => Editor.bytes[a] !== Editor.orig[a])) }); return row; },
+  taps(p) {
+    const btn = Array.from({ length: 8 }, (_, i) => h('button', { 'data-tap': i, 'aria-label': 'Tap ' + (i + 1), onclick: () => Editor.tap(i) }, i + 1));
+    this.rows.push({ upd: () => btn.forEach((e, i) => e.classList.toggle('on', i === Q.get(Editor.bytes, p))) }); return h('div', { class: 'taps', role: 'group', 'aria-label': p.n }, btn);
+  },
+  slider(p) {
+    const fill = h('div', { class: 'fill' }), th = h('div', { class: 'thumb' }), val = h('div', { class: 'pv' });
+    const sl = h('div', { class: 'slider', tabindex: 0, role: 'slider', 'aria-label': p.n, 'aria-valuemin': p.min, 'aria-valuemax': p.max, 'data-p': p.k }, fill, th);
+    const row = h('div', { class: 'prow', title: p.n + '\n' + t('dbl') }, h('div', { class: 'pl' }, p.n + (p.unit ? ' (' + p.unit + ')' : '')), sl, val);
+    let drag = null; const at = (e) => { const r = sl.getBoundingClientRect(), q = this.cur(p); Editor.set(q, q.min + clamp((e.clientX - r.left) / r.width, 0, 1) * (q.max - q.min), drag); };
+    sl.addEventListener('pointerdown', e => { if (e.button) return; sl.setPointerCapture(e.pointerId); drag = 'd' + p.k + e.timeStamp; sl.focus(); at(e); });
+    sl.addEventListener('pointermove', e => { if (drag && sl.hasPointerCapture(e.pointerId)) at(e); });
+    const end = () => { drag = null; }; sl.addEventListener('pointerup', end); sl.addEventListener('pointercancel', end);
+    sl.addEventListener('wheel', e => Wheel.on(e, sl, p), { passive: false });
+    sl.addEventListener('keydown', e => {
+      const q = this.cur(p), v = Q.get(Editor.bytes, q), big = Math.max(2, Math.round((q.max - q.min) / 10)), m = { ArrowRight: v + 1, ArrowUp: v + 1, ArrowLeft: v - 1, ArrowDown: v - 1, PageUp: v + big, PageDown: v - big, Home: q.min, End: q.max };
+      if (e.key in m) { e.preventDefault(); Editor.set(q, m[e.key], 'k' + p.k); }
+    });
+    row.addEventListener('dblclick', () => Editor.set(this.cur(p), p.d, 'i' + p.k + Date.now()));
+    this.rows.push({ upd: () => { const q = this.cur(p), v = Q.get(Editor.bytes, q), pc = clamp((v - q.min) / (q.max - q.min || 1), 0, 1) * 100 + '%'; fill.style.width = pc; th.style.left = pc; val.textContent = q.f(v); sl.setAttribute('aria-valuenow', v); sl.setAttribute('aria-valuetext', q.f(v)); sl.setAttribute('aria-valuemax', q.max); row.classList.toggle('changed', p.a.some(a => Editor.bytes[a] !== Editor.orig[a])); } });
+    return row;
+  },
+  /* --- files --- */
+  files(focus) {
+    const ul = $('#srcList'), top = ul.scrollTop;
+    ul.replaceChildren(...(Sources.list.length ? Sources.list.map(s => {
+      const li = h('li', { class: 'src' + (s.open ? ' open' : ''), 'data-src': s.id }, h('div', { class: 'shead', title: s.file, onclick: () => { s.open = !s.open; this.files(); } }, h('span', { class: 'arr' }, s.open ? '▾' : '▸'), h('span', { class: 'sn' }, s.name),
+        s.mod.size > 0 && h('span', { class: 'badge mod' }, t('modified')), h('span', { class: 'badge' }, s.programs.length), h('button', { title: t('remove'), 'aria-label': t('remove'), onclick: (e) => { e.stopPropagation(); App.closeSource(s).catch(fail); } }, '×')));
+      if (s.open) {
+        li.append(h('div', { class: 'sbar' }, s.bank && h('button', { class: 'needs-io', 'data-act': 'toDev', title: t('toDevT'), onclick: () => App.writeBank(s).catch(fail) }, t('toDev')), h('button', { 'data-act': 'export', onclick: () => App.exportSource(s).catch(fail) }, t('export')), s.bank && h('button', { 'data-act': 'insert', title: t('insertT'), onclick: () => App.insert(s, null).catch(fail) }, t('insert'))));
+        li.append(h('ul', { class: 'plist' }, s.programs.map((b, i) => {
+          const n = Q.getName(b).trim() || '–', C = Q.CHAINS[b[Q.A.A_CFG]], menu = (a) => App.programMenu(a, s, i);
+          const row = h('li', { class: 'prow-l', 'data-idx': i, title: n + ' · ' + C.name, onclick: () => App.loadFrom(s, i).catch(fail), oncontextmenu: (e) => { e.preventDefault(); menu(row); } }, h('span', { class: 'code' }, s.bank ? Q.code(i) : i + 1), h('span', { class: 'nm' }, n), h('span', { class: 'md' }, s.mod.has(i) ? '●' : ''), h('span', { class: 'ch' }, C.code), h('button', { class: 'pm', 'aria-label': n + ' – ' + t('actions'), onclick: (e) => { e.stopPropagation(); menu(e.currentTarget); } }, '⋮'));
+          return row;
+        })));
+      }
+      return li;
+    }) : [h('li', { class: 'empty' }, t('filesNone'))]));
+    ul.scrollTop = top; if (focus) { const e = $(`[data-src="${focus}"]`, ul); if (e) e.scrollIntoView({ block: 'nearest' }); } this.marks(); this.status();
+  },
+  marks() { const s = Editor.source; $$('#srcList li.src').forEach(li => $$('.prow-l', li).forEach(r => r.classList.toggle('cur', s.type === 'src' && s.id === li.dataset.src && s.idx === +r.dataset.idx))); },
+  /* --- programs in the unit --- */
+  grid() {
+    const g = $('#devGrid');
+    if (!g.children.length) for (let i = 0; i < 100; i++) g.append(h('button', { 'data-prog': i, onclick: (e) => { if (e.detail < 2) App.play(i).catch(fail); }, ondblclick: () => App.renameInUnit(i).catch(fail) }, Q.code(i), h('small')));
+    [...g.children].forEach((b, i) => { b.classList.toggle('cur', i === Dev.prog); $('small', b).textContent = Names.list[i].trim(); b.title = Names.full(i); }); this.status();
+  },
+  progress(show, text, f) { $('#prog').classList.toggle('show', show); if (text != null) $('#progTxt').textContent = text; if (f != null) { $('#progBar').style.width = f * 100 + '%'; $('#progPct').textContent = Math.round(f * 100) + '%'; } }
+};
+
+/* =====================================================================
+ *  Transfers with progress bar
+ * ===================================================================== */
+const Transfer = {
+  active: null,
+  async run(fn) {
+    if (this.active) { toast(t('busy'), 'warn'); return; }
+    this.active = { cancelled: false }; UI.progress(true, '…', 0); UI.status();
+    try { return await fn(); }
+    catch (e) { if (e instanceof CancelError) toast(t('cancelled'), 'warn'); else { Log.err(e.message); await modal({ title: t('failT'), body: e.message, buttons: [{ label: t('close'), value: true, primary: true }] }); } }
+    finally { this.active = null; UI.progress(false); UI.grid(); if (Live.whole || Live.vals.size) Live.run(); }
+  },
+  cancel() { if (this.active) this.active.cancelled = true; },
+  async readAll() { const out = []; for (let i = 0; i < 100; i++) { UI.progress(true, t('reading', { p: Q.code(i) }), i / 100); const b = await Dev.request(i); Names.set(i, Q.getName(b)); out.push(b); } return out; },
+  /** returns the positions that were not confirmed */
+  async writeList(list, idx) {
+    const bad = []; let row = 0;
+    for (let k = 0; k < idx.length; k++) {
+      const i = idx[k]; UI.progress(true, t('writing', { p: Q.code(i) }), k / idx.length);
+      try { await Dev.store(i, list[i]); row = 0; }
+      catch (e) { if (e instanceof CancelError) throw e; bad.push(i); Log.err(e.message); if (++row === 3) return { bad, stop: true }; }
+    }
+    return { bad, stop: false };
+  }
+};
+
+/* =====================================================================
+ *  App
+ * ===================================================================== */
+const App = {
+  timer: null,
+  /** new ports: ask for the edit buffer; it is shown when nothing was loaded or changed yet */
+  connected() {
+    clearTimeout(this.timer); if (!Midi.input || !Midi.output) return;
+    this.timer = setTimeout(async () => { try { const b = await Dev.request(Q.EDIT, 1); if (!Editor.touched && b[Q.A.A_CFG] <= 7) Editor.load(b, { type: 'edit' }, false); } catch (e) { Log.note(e.message); } }, 150);
+  },
+  async test() { await Dev.request(Q.EDIT, 1); toast(t('testOk'), 'ok'); },
+  unsolicited({ prog, programs }) {
+    const b = programs[0]; if (b[Q.A.A_CFG] > 7) return; if (prog < 100) { Names.set(prog, Q.getName(b)); UI.grid(); }
+    if (Editor.dirty) { toast(t('sendIgnored'), 'warn'); return; }
+    Editor.load(b, prog < 100 ? { type: 'dev', idx: prog } : { type: 'edit' }, false); if (prog < 100) Live.stale = true; toast(t('fromDev'), 'ok');
+  },
+  /** a program was selected on the unit (or it repeats our own program change): show it, unless there are unsaved edits */
+  selected(i) {
+    if (i === Dev.prog && Date.now() - Dev.sent < 1000) return;
+    Dev.prog = i; Live.drop(); UI.grid(); clearTimeout(this.pcTimer); if (Transfer.active) return; if (Editor.dirty) { toast(t('sendIgnored'), 'warn'); return; }
+    this.pcTimer = setTimeout(async () => { try { const b = await Dev.request(i); Names.set(i, Q.getName(b)); UI.grid(); if (Dev.prog === i && !Editor.dirty) Editor.load(b, { type: 'dev', idx: i }, false); } catch (e) { Log.note(e.message); } }, 120);
+  },
+  /** every load asks first when there are unsaved edits */
+  async mayDiscard() {
+    if (!Editor.dirty) return true;
+    const v = await modal({ title: t('dirtyT'), body: t('dirtyQ', { n: Editor.name }), buttons: [{ label: t('cancel'), value: null }, { label: t('discard'), value: 'x' }, { label: t('exportFirst'), value: 'e', primary: true }] });
+    return v === 'x' || (v === 'e' && await this.exportEditor());
+  },
+  async loadFrom(s, i) {
+    const e = Editor.source; if (e.type === 'src' && e.id === s.id && e.idx === i && Editor.dirty) { Live.program(Editor.bytes, true); return; }
+    if (await this.mayDiscard()) Editor.load(s.programs[i], { type: 'src', id: s.id, idx: i }, true);
+  },
+  /** click in the grid: select the program on the unit and load it into the editor */
+  async play(i) {
+    if (Transfer.active) return; if (Editor.dirty) { await sleep(320); if ($('#modalRoot').children.length || !(await this.mayDiscard())) return; }
+    Live.drop(); Dev.select(i); if (!Midi.input) return;
+    const b = await Dev.request(i); if (Dev.prog !== i) return; Names.set(i, Q.getName(b)); UI.grid(); Editor.load(b, { type: 'dev', idx: i }, false);
+  },
+  async renameInUnit(i) {
+    if (!Midi.input || Transfer.active || $('#modalRoot').children.length) return;
+    const inp = h('input', { type: 'text', maxlength: 14, value: Names.list[i].trimEnd(), id: 'nameIn', spellcheck: 'false' });
+    const n = await modal({ title: t('renT', { p: Q.code(i) }), body: [inp, h('div', { class: 'muted small', style: 'margin-top:6px' }, t('renH'))], buttons: [{ label: t('cancel'), value: null }, { label: t('ok'), primary: true, value: () => inp.value }] }); if (n === null) return;
+    await Transfer.run(async () => {
+      const b = await Dev.request(i); Q.setName(b, n); await Dev.store(i, b);
+      if (Editor.source.type === 'dev' && Editor.source.idx === i) { Q.setName(Editor.bytes, n); Q.setName(Editor.orig, n); UI.editor(); }
+    });
+  },
+  /** program of the editor to a position in the unit: choose, confirm, write, read back */
+  async toPosition() {
+    if (Transfer.active) return; Editor.compare(false);
+    const s = Editor.source, src = s.type === 'src' && Sources.get(s.id), pre = s.type === 'dev' || (src && src.bank) ? s.idx : Dev.prog ?? 0;
+    const sel = h('select', { id: 'tgt' }, Array.from({ length: 100 }, (_, i) => h('option', { value: i }, Names.full(i)))); sel.value = pre;
+    const i = await modal({ title: t('posT'), body: h('label', { class: 'f' }, t('posL'), sel), buttons: [{ label: t('cancel'), value: null }, { label: t('next'), primary: true, value: () => +sel.value }] }); if (i === null) return;
+    const bytes = Editor.bytes.slice();
+    const ok = await modal({ title: t('posT'), body: [t('posWhat', { n: Editor.name.trim() }), h('div', { class: 'atarget' }, h('div', { class: 'big' }, '→ ' + Q.code(i)), h('div', { class: 'small' }, Names.list[i])), h('div', { class: 'warnbox' }, t('posWarn', { p: Names.full(i) })), S.model === 'orig' && Q.needsPlus(bytes) && h('div', { class: 'warnbox' }, t('plusOne'))].filter(Boolean),
+      buttons: [{ label: t('cancel'), value: null }, { label: t('write'), danger: true, value: true }] }); if (!ok) return;
+    const done = await Transfer.run(async () => { UI.progress(true, t('writing', { p: Q.code(i) }), .3); await Dev.store(i, bytes); Dev.select(i); return true; });
+    if (done) { if (Editor.bytes.every((x, k) => x === bytes[k])) { Live.drop(); Live.stale = false; Editor.saved({ type: 'dev', idx: i }); } else Live.program(Editor.bytes); toast(t('posOk', { p: Names.full(i) }), 'ok'); }
+  },
+  async writeBank(s) {
+    if (Transfer.active) return; const list = s.programs.map(b => b.slice()), plus = S.model === 'orig' ? list.filter(Q.needsPlus).length : 0;
+    const ok = await modal({ title: t('bankT'), body: [t('bankWhat', { n: s.name }), h('div', { class: 'atarget' }, h('div', { class: 'big' }, '→ 00–99')), h('div', { class: 'warnbox' }, t('bankWarn')), plus > 0 && h('div', { class: 'warnbox' }, t('plusWarn', { n: plus }))].filter(Boolean), buttons: [{ label: t('cancel'), value: null }, { label: t('write'), danger: true, value: true }] }); if (!ok) return;
+    let idx = list.map((_, i) => i);
+    while (idx.length) {
+      const r = await Transfer.run(() => Transfer.writeList(list, idx)); if (!r) return;
+      if (!r.bad.length) { toast(t('bankOk'), 'ok', 5000); if (Dev.prog != null) { Dev.select(Dev.prog); Live.drop(); } return; }
+      const rest = r.stop ? idx.slice(idx.indexOf(r.bad[r.bad.length - 1]) + 1) : [];
+      if (!(await modal({ title: t('failT'), body: [t('failB', { l: r.bad.map(Q.code).join(', ') }), r.stop && h('div', null, t('failStop'))].filter(Boolean), buttons: [{ label: t('close'), value: null }, { label: t('retry'), primary: true, value: true }] }))) return;
+      idx = [...r.bad, ...rest];
+    }
+  },
+  deviceMenu(a) {
+    const off = !Midi.input || !Midi.output || !!Transfer.active;
+    Menu.show(a, [{ label: t('readNames'), disabled: off, action: () => Transfer.run(async () => { await Transfer.readAll(); toast(t('namesOk'), 'ok'); }) }, { label: t('readBank'), disabled: off, action: () => this.readBank().catch(fail) }]);
+  },
+  async readBank() { const f = await pickSave('Quadraverb-Bank.syx'); if (!f) return; await Transfer.run(async () => { const l = await Transfer.readAll(); await f.write(Q.msgBank(l)); toast(t('readOk', { f: f.name }), 'ok', 5000); }); },
+  /* --- files --- */
+  async open(files) {
+    for (const f of files) {
+      if (!/\.syx$/i.test(f.name)) { toast(t('onlySyx', { f: f.name }), 'err', 5000); continue; }
+      const r = Q.parseFile(new Uint8Array(await f.arrayBuffer()));
+      if (!r.items.length) { toast(t('noProg', { f: f.name }), 'err', 5000); continue; } if (r.skipped) toast(t('skipped', { f: f.name, n: r.skipped }), 'warn', 6000);
+      const full = r.items.length === 100 && new Set(r.items.map(x => x.prog)).size === 100 && r.items.every(x => x.prog < 100); if (full) r.items.sort((a, b) => a.prog - b.prog);
+      Sources.add(f.name.replace(/\.syx$/i, ''), f.name, r.items.map(x => x.bytes)); toast(t('added', { f: f.name, n: r.items.length }), 'ok');
+    }
+  },
+  async closeSource(s) { if (s.mod.size && !(await ask(t('remove'), t('removeQ', { n: s.name }), t('removeB'), true))) return; Sources.list = Sources.list.filter(x => x !== s); if (Editor.source.id === s.id) Editor.source = { type: 'new' }; UI.files(); UI.editor(); },
+  programMenu(a, s, i) {
+    Menu.show(a, [{ label: t('load'), action: () => this.loadFrom(s, i).catch(fail) }, { label: t('toPos'), disabled: !Midi.input || !Midi.output || !!Transfer.active, action: async () => { await this.loadFrom(s, i); if (Editor.source.id === s.id && Editor.source.idx === i) this.toPosition().catch(fail); } },
+      { label: t('export'), action: () => this.exportProgram(s.programs[i]).catch(fail) }, ...(s.bank ? [{ label: t('insertHere'), action: () => this.insert(s, i).catch(fail) }] : [])]);
+  },
+  async insert(s, i) {
+    if (i === null) { const e = Editor.source, sel = h('select', { id: 'insPos' }, s.programs.map((b, k) => h('option', { value: k }, Q.code(k) + ' · ' + Q.getName(b)))); sel.value = e.type !== 'new' && e.idx < 100 ? e.idx : 0;
+      i = await modal({ title: t('insT'), body: h('label', { class: 'f' }, t('insL', { n: s.name }), sel), buttons: [{ label: t('cancel'), value: null }, { label: t('ok'), primary: true, value: () => +sel.value }] }); if (i === null) return; }
+    s.programs[i] = Editor.bytes.slice(); s.mod.add(i); Editor.saved({ type: 'src', id: s.id, idx: i }); UI.files(); toast(t('insOk', { p: Q.code(i) }), 'ok');
+  },
+  exportProgram(b) { return saveFile(safeName(Q.getName(b)) + '.syx', Q.msgDump(Q.EDIT, b)); },
+  async exportEditor() { const ok = await this.exportProgram(Editor.bytes); if (ok) { Editor.dirty = false; UI.editor(); } return ok; },
+  async exportSource(s) { const ok = await saveFile(safeName(s.name) + '.syx', s.bank ? Q.msgBank(s.programs) : s.programs.flatMap(b => Q.msgDump(Q.EDIT, b))); if (ok) { s.mod.clear(); UI.files(); } },
+  async settings() {
+    const num = (k, a, b) => h('input', { type: 'number', id: 'set_' + k, min: a, max: b, value: S[k], 'data-k': k, 'data-a': a, 'data-b': b }), row = (k, el) => h('label', { class: 'f' }, t(k), el);
+    const N = [['setPacing', num('pacing', 20, 500)], ['setTimeout', num('timeout', 200, 10000)], ['setRetries', num('retries', 0, 5)], ['setSettle', num('settle', 50, 2000)]];
+    const wh = h('select', { id: 'set_wheel' }, ['focus', 'off'].map(v => h('option', { value: v }, t('wh_' + v)))); wh.value = S.wheel;
+    const ok = await modal({ title: t('settings'), body: [h('b', null, t('setDev')), h('ol', null, t('setDevS').map(x => h('li', null, x))), h('details', null, h('summary', null, t('expert')), N.map(([k, el]) => row(k, el)), row('setWheel', wh))], buttons: [{ label: t('cancel'), value: null }, { label: t('ok'), primary: true, value: true }] });
+    if (!ok) return; for (const [, el] of N) { const v = Math.round(+el.value); if (Number.isFinite(v)) S[el.dataset.k] = clamp(v, +el.dataset.a, +el.dataset.b); } S.wheel = wh.value; Settings.save();
+  }
+};
+
+function wire() {
+  const ch = $('#selCh'); for (let i = 1; i <= 16; i++) ch.append(h('option', { value: i }, i)); ch.value = S.channel; ch.onchange = () => Settings.set('channel', +ch.value);
+  for (const [sel, kind, key] of [['#selIn', 'inputs', 'in'], ['#selOut', 'outputs', 'out']]) $(sel).onchange = (e) => { const p = Midi.list(kind).find(x => x.id === e.target.value); S[key + 'Id'] = p ? p.id : ''; S[key + 'Name'] = p ? p.name : ''; Settings.save(); UI.ports(); };
+  $$('#langSeg button').forEach(b => { b.onclick = () => { Settings.set('lang', b.dataset.lang); UI.texts(); }; }); $$('#modelSeg button').forEach(b => { b.onclick = () => { Settings.set('model', b.dataset.model); UI.texts(); }; });
+  $('#btnTest').onclick = () => App.test().catch(fail); $('#btnSettings').onclick = () => App.settings(); $('#btnOpen').onclick = () => $('#fileIn').click(); $('#fileIn').onchange = (e) => { const f = [...e.target.files]; e.target.value = ''; App.open(f).catch(fail); };
+  const nm = $('#edName'); nm.onchange = () => { Editor.rename(nm.value); nm.value = Editor.name; }; nm.onkeydown = (e) => { if (e.key === 'Enter') nm.blur(); else if (e.key === 'Escape') { nm.value = Editor.name; nm.blur(); } };
+  $$('#liveSeg button').forEach(b => { b.onclick = () => { Settings.set('live', b.dataset.live === '1'); if (S.live) Live.program(Editor.bytes); UI.editor(); }; });
+  $('#eUndo').onclick = () => Editor.undo(); $('#eRedo').onclick = () => Editor.redo(); $('#eCmp').onclick = () => Editor.compare(!Editor.comparing);
+  $('#eInit').onclick = async () => { if (await App.mayDiscard()) Editor.load(Q.INIT, { type: 'new' }, S.live); }; $('#eRndM').onclick = () => Editor.random(false); $('#eRndW').onclick = () => Editor.random(true);
+  $('#ePos').onclick = () => App.toPosition().catch(fail); $('#eExport').onclick = () => App.exportEditor().catch(fail); $('#devMenu').onclick = (e) => App.deviceMenu(e.currentTarget); $('#progCancel').onclick = () => Transfer.cancel();
+  $('#logPanel').classList.toggle('open', S.logOpen); $('#logToggle').onclick = () => Settings.set('logOpen', $('#logPanel').classList.toggle('open')); $('#logClear').onclick = () => $('#log').replaceChildren();
+  let deep = 0; const isF = (e) => e.dataTransfer && [...e.dataTransfer.types].includes('Files'), dh = $('#dropHint');
+  addEventListener('dragenter', e => { if (isF(e)) { deep++; dh.classList.add('show'); } }); addEventListener('dragleave', e => { if (isF(e) && --deep <= 0) { deep = 0; dh.classList.remove('show'); } });
+  addEventListener('dragover', e => { if (isF(e)) e.preventDefault(); }); addEventListener('drop', e => { if (!isF(e)) return; e.preventDefault(); deep = 0; dh.classList.remove('show'); App.open([...e.dataTransfer.files]).catch(fail); });
+  addEventListener('keydown', e => {
+    if ($('#modalRoot').children.length || !(e.ctrlKey || e.metaKey)) return; const k = e.key.toLowerCase(), a = document.activeElement, typing = a && a.tagName === 'INPUT';
+    if (k === 's') { e.preventDefault(); if (typing) a.blur(); App.exportEditor().catch(fail); } else if (k === 'o') { e.preventDefault(); $('#fileIn').click(); }
+    else if (!typing && (k === 'z' || k === 'y')) { e.preventDefault(); if (k === 'y' || e.shiftKey) Editor.redo(); else Editor.undo(); }
+  });
+  addEventListener('beforeunload', e => { if (Editor.dirty || Transfer.active || Sources.list.some(s => s.mod.size)) { e.preventDefault(); e.returnValue = ''; } });
+}
+async function boot() { wire(); UI.texts(); await Midi.init(); UI.ports(); }
+window.QVE = { Q, S, Midi, Dev, Live, Editor, Sources, UI, Transfer, App, Names };
+boot().catch(e => { console.error(e); fail(e); });
+</script>
+</body>
+</html>

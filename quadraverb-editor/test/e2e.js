@@ -1,0 +1,178 @@
+/* End-to-end test with a simulated Quadraverb:  node test/e2e.js [file.syx]
+ * needs Playwright. The simulated unit has its own table of the edit messages, typed from the service manual (pages 20-32),
+ * so a wrong function, page or address in the editor shows up as a difference. With a bank file as argument its programs are checked too. */
+'use strict';
+const { chromium } = require('playwright'), fs = require('fs'), os = require('os'), path = require('path');
+const FILE = 'file://' + path.resolve(__dirname, '../index.html');
+let ok = 0; const bad = [];
+const check = (n, c, x) => { if (c) ok++; else { bad.push(n); console.log('FAIL  ' + n + (x !== undefined ? '  ' + JSON.stringify(x).slice(0, 400) : '')); } };
+
+/* ---------- runs inside the page before the editor starts ---------- */
+function fakeUnit() {
+  delete window.showSaveFilePicker;
+  const D = window.UNIT = { programs: [], edit: null, cur: 0, tx: [], mute: false, drop: {}, delay: 4, split: false, edits: 0, ignored: [] };
+  const pack = (d) => { let s = ''; for (const x of d) s += x.toString(2).padStart(8, '0'); while (s.length % 7) s += '0'; return s.match(/.{7}/g).map(x => parseInt(x, 2)); };
+  const unpack = (d, n) => { const s = d.map(x => x.toString(2).padStart(7, '0')).join(''); return Array.from({ length: n }, (_, i) => parseInt(s.slice(i * 8, i * 8 + 8), 2)); };
+  D.pack = pack;
+  /* service manual: function -> page list; an entry is an address, or 'msb,lsb' */
+  const table = (b) => {
+    const c = b[0x44], dt = b[0x27], pt = b[0x1A], rt = b[0x32], pre = b[0x45] === 0, F = {};
+    const eq3 = ['0,1', '2,3', '4,5', 6, '7,8', '9,10', '11,12'];
+    F[4] = { 0: eq3, 4: eq3, 1: [0x0D], 2: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], 3: ['0,1', '2,3', '14,15', 0x10, '17,18', '4,5', 6, '7,8', '19,20', 0x15, '22,23', '9,10', '11,12'] }[c] || [];
+    const time = dt === 1 ? ['42,43', 0x2C, '45,46', 0x2F] : ['42,43', 0x2C];
+    F[2] = c === 0 ? [0x27, 0x28, 0x29, ...time] : [1, 5, 6].includes(c) ? [0x27, 0x29, ...time] : c === 2 ? [0x27, 0x28, ...time] : c === 7 ? [0x1F, 0x18, 0x19, 0x23, 0x24, 0x30, 0x26, 0x31] : [];
+    if (c === 3) {
+      const tp = [['13,24', 0x19, 0x1F, 0x22], ['35,36', 0x26, 0x2A, 0x2B], ['44,45', 0x2E, 0x2F, 0x30], ['49,50', 0x33, 0x34, 0x35], ['54,55', 0x38, 0x39, 0x3A], ['59,60', 0x3D, 0x3E, 0x3F], ['64,65', 0x42, 0x43, 0x4A], ['75,76', 0x4D, 0x4E, 0x4F]][b[0x69]];
+      F[2] = [0x27, 0x28, 0x29, ...(dt === 3 ? [0x69, ...tp, 0x68] : time)];
+    }
+    F[3] = { 0: null, 3: null, 1: [0x22, 0x23, 0x24], 4: [0x1A, 0x1C, 0x1D, 0x1E], 5: ['66,67', 0x78, 0x79], 6: [0x25, 0x1E, 0x4B, 0x4C, 0x4D, 0x4E, 0x4F] }[c];
+    if (c === 0 || c === 3) F[3] = [0x1A, 0x1B, ...(pt < 2 ? [0x1C, 0x1D, 0x1E, 0x20] : pt < 4 ? [0x1D, 0x1E, 0x20, 0x25] : pt === 4 ? [0x21] : [0x1D, 0x1E])];
+    const dens = rt === 3 ? [] : [0x3D], gate = rt === 4 ? [] : [0x3E, 0x3F, 0x40, 0x41], tail = [0x37, 0x38, 0x39, 0x3A, ...dens, 0x3B, 0x3C, ...gate];
+    F[1] = [0, 1, 5, 6].includes(c) ? [0x32, 0x34, 0x35, 0x36, ...tail] : c === 4 ? [0x32, 0x34, ...tail] : [];
+    const d = pre ? [0x46, 0x47] : [0x47, 0x46];
+    F[8] = { 0: [0x45, ...d, 0x48, 0x49, 0x4A], 1: [0x47, 0x48, 0x49, 0x4A], 2: [0x47, 0x46, 0x49], 3: [0x45, ...d, 0x48, 0x49], 4: [0x45, ...d, , , 0x4A], 5: [0x47, 0x46, 0x48, 0x49, 0x4A], 6: [0x47, 0x46, 0x48, 0x49, 0x4A], 7: [0x46, 0x47] }[c];
+    F[9] = c === 7 ? [] : Array.from({ length: 24 }, (_, i) => 0x50 + i); F[7] = [0x44];
+    return F;
+  };
+  const input = { id: 'in1', name: 'QV In', state: 'connected', onmidimessage: null };
+  const emit = (b) => { if (!input.onmidimessage) return; if (D.split) { for (let i = 0; i < b.length; i += 50) { input.onmidimessage({ data: Uint8Array.from(b.slice(i, i + 50)) }); input.onmidimessage({ data: Uint8Array.from([0xFE]) }); } } else input.onmidimessage({ data: Uint8Array.from(b) }); };
+  D.emit = emit; D.dump = (p) => [0xF0, 0, 0, 0x0E, 2, 2, p, ...pack(p < 100 ? D.programs[p] : D.edit), 0xF7];
+  const output = {
+    id: 'out1', name: 'QV Out', state: 'connected',
+    send(bytes) {
+      const m = Array.from(bytes); D.tx.push(m); if (D.mute) return;
+      if ((m[0] & 0xF0) === 0xC0) { D.cur = m[1]; D.edit = D.programs[m[1]].slice(); return; }
+      if (m[0] !== 0xF0) return;
+      if (m.slice(0, 5).join() !== '240,0,0,14,2' || m[m.length - 1] !== 0xF7 || m.slice(1, -1).some(x => x > 127)) { D.ignored.push(m); return; }
+      if (m[5] === 3) setTimeout(() => { if (!D.mute) emit(D.dump(m[6])); }, D.delay);
+      else if (m[5] === 2) { const b = unpack(m.slice(7, -1), 128); if (m.length !== 155) D.ignored.push(m); else if (m[6] < 100) { if (D.drop[m[6]] > 0) D.drop[m[6]]--; else D.programs[m[6]] = b; } else D.edit = b; }
+      else if (m[5] === 1) {
+        const [fn, pg, a, b, c] = m.slice(6, 11), v = ((b & 0x3F) << 10) | ((c >> 5) << 8) | (a << 1) | (b >> 6), at = (table(D.edit)[fn] || [])[pg];
+        if (at === undefined || m.length !== 12) { D.ignored.push(m); return; }
+        if (typeof at === 'string') { const [x, y] = at.split(',').map(Number); D.edit[x] = v >> 8; D.edit[y] = v & 255; } else { if (v > 255) D.ignored.push(m); D.edit[at] = v; } D.edits++;
+      }
+    }
+  };
+  D.access = { inputs: new Map([['in1', input]]), outputs: new Map([['out1', output]]), onstatechange: null };
+  navigator.requestMIDIAccess = async (o) => { D.sysex = o && o.sysex; return D.access; };
+  if (!localStorage.getItem('quadraverb.settings')) localStorage.setItem('quadraverb.settings', JSON.stringify({ inId: 'in1', outId: 'out1', pacing: 20, settle: 50, timeout: 200, retries: 1 }));
+}
+const fillUnit = () => { const { Q } = window.QVE; for (let i = 0; i < 100; i++) { const b = Q.INIT.slice(); Q.setName(b, 'PROG ' + i); b[0x39] = i; UNIT.programs.push(b); } UNIT.edit = UNIT.programs[7].slice(); Q.setName(UNIT.edit, 'EDITBUF'); };
+
+(async () => {
+  const browser = await chromium.launch(), ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true }), errs = [], net = [];
+  await ctx.addInitScript(fakeUnit); await ctx.addInitScript('document.addEventListener("DOMContentLoaded",()=>{(' + fillUnit + ')()})');
+  const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); }); p.on('request', r => { if (!/^(file|blob|data):/.test(r.url())) net.push(r.url()); });
+  const ev = (f, a) => p.evaluate(f, a), txt = (s) => p.textContent(s), until = (f, a, ms = 5000) => p.waitForFunction(f, a, { timeout: ms }).then(() => true, () => false);
+  const btn = (t) => p.click(`.modal .mf button:has-text("${t}")`), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'qv-')), save = async (go) => { const [d] = await Promise.all([p.waitForEvent('download'), go()]); const f = path.join(tmp, d.suggestedFilename()); await d.saveAs(f); return f; };
+  await p.goto(FILE);
+
+  /* connection */
+  check('asks for SysEx', await ev(() => UNIT.sysex === true));
+  check('edit buffer of the unit shown after start', await until(() => QVE.Editor.name === 'EDITBUF')); check('status connected', (await txt('#statusTxt')) === 'Quadraverb verbunden'); check('source edit buffer', (await txt('#edSource')) === 'EDIT-BUFFER');
+  check('start sends one request only', await ev(() => UNIT.tx.length === 1 && UNIT.tx[0].join() === '240,0,0,14,2,3,100,247'));
+
+  /* data format */
+  const fmt = await ev(() => {
+    const { Q } = QVE, r = () => Array.from({ length: 128 }, () => Math.floor(Math.random() * 256)), a = r(), l = Array.from({ length: 100 }, r); l.forEach(b => { b[0x44] &= 7; }); a[0x44] = 0;
+    const one = Q.msgDump(5, a), bank = Q.msgBank(l), stream = [240, 0, 0, 14, 2, 2, 127, ...UNIT.pack(l.flat()), 247];
+    const same = (m) => { const x = Q.parseFile(Uint8Array.from(m)); return x.items.length === 100 && x.items.every((it, i) => it.prog === i && it.bytes.join() === l[i].join()); };
+    return { one: one.length, bank: bank.length, stream: stream.length, back: Q.parseDump(one).programs[0].join() === a.join(), prog: Q.parseDump(one).prog, pack: Q.pack(a).join() === UNIT.pack(a).join(), b1: same(bank), b2: same(stream), b3: same(l.flatMap((b, i) => Q.msgDump(i, b))), junk: Q.parseFile(Uint8Array.from([1, 2, 240, 67, 1, 247, ...one, 240, 0])) };
+  });
+  check('message lengths 155 / 14708 / 14637', fmt.one === 155 && fmt.bank === 14708 && fmt.stream === 14637, [fmt.one, fmt.bank, fmt.stream]); check('packing', fmt.back && fmt.pack && fmt.prog === 5); check('three bank formats are read', fmt.b1 && fmt.b2 && fmt.b3); check('foreign data skipped', fmt.junk.items.length === 1 && fmt.junk.skipped === 2, fmt.junk.skipped);
+
+  /* default values of the manual */
+  const def = await ev(() => { const b = QVE.Q.INIT, o = {}; QVE.Q.layout(b).all.forEach(x => { o[x.k] = x.f(QVE.Q.get(b, x)); }); return o; });
+  const want = { loF: '200', loA: '0.00', miF: '2000', miW: '1.00', hiF: '8000', pT: 'Stereo Chorus', pI: 'Post-EQ', wav: 'Triangle', spd: '20', dep: '50', pfb: '0%', dT: 'Stereo', dI: 'Post-EQ', dM: '0', dLt: '100', dLf: '0%', dRt: '100', rT: 'Plate 1', rI1: 'Delay Mix Input', rI2: 'Delay Output', rM: '0', rPd: '40', rPm: '99→', rDe: '50', rDi: '8', rDn: '8', rLo: '0', rHi: '−20', gO: 'Off', gH: '0', gR: '80', gL: '0%', mT: 'Pre-EQ', dir: '99', mas: '50', fxL: '50', dlL: '50', rvL: '50', mS1: 'Pitch Bend', mG1: 'Rev In Mix', mA1: '0' };
+  for (const k in want) check('default ' + k, def[k] === want[k], [def[k], want[k]]);
+
+  /* signal chain */
+  const chains = () => p.$$eval('#chainBtns button', l => l.map(e => e.textContent)), blocks = () => p.$$eval('#chainView .cblk b', l => l.map(e => e.textContent).join('>'));
+  check('Original: 5 chains', (await chains()).join(' ') === 'E.P.D.R L.D.R G.D E.P.D E.R', await chains()); check('Original without multi tap and panning', await ev(() => { QVE.UI.toggle('DELAY'); QVE.UI.toggle('MIX'); const f = (k) => document.querySelectorAll(`select[data-p="${k}"] option`).length; const r = [f('dT'), f('mT')]; QVE.UI.toggle('DELAY'); QVE.UI.toggle('MIX'); return r.join() === '3,2'; }));
+  await p.click('[data-model="plus"]'); check('Plus: 8 chains', (await chains()).join(' ') === 'E.P.D.R L.D.R G.D E.P.D E.R RM.D.R RS.D.R S', await chains());
+  const wantB = ['EQ>PITCH>DELAY>REVERB', 'LESLIE>DELAY>REVERB', 'GRAPHIC EQ>DELAY', 'EQ>PITCH>DELAY', 'EQ>REVERB', 'RING MOD>DELAY>REVERB', 'RESONATOR>DELAY>REVERB', 'SAMPLING'];
+  for (let c = 7; c >= 0; c--) { await p.click(`[data-chain="${c}"]`); check('blocks of chain ' + c, (await blocks()) === wantB[c], await blocks()); check('arrows of chain ' + c, (await p.$$('#chainView .carr')).length === wantB[c].split('>').length - 1); check('unit has chain ' + c, await until((c) => UNIT.edit[0x44] === c && UNIT.edit.join() === QVE.Editor.bytes.join(), c)); }
+  check('picture above the buttons', await ev(() => document.querySelector('#chainView').getBoundingClientRect().bottom <= document.querySelector('#chainBtns').getBoundingClientRect().top));
+  await p.click('.cblk[data-blk="DELAY"]'); check('click on a block opens the group', (await p.$$('[data-grp="DELAY"] .card')).length === 1 && await ev(() => document.querySelector('.cblk[data-blk="DELAY"]').classList.contains('on') && document.querySelector('#grpBtns [data-grp="DELAY"]').classList.contains('on')));
+  await p.click('.cblk[data-blk="DELAY"]'); check('second click clears the field', (await p.$$('.gfield.empty')).length === 4);
+  for (const g of ['EQ', 'PITCH', 'DELAY', 'REVERB', 'GATE']) await p.click(`#grpBtns [data-grp="${g}"]`); check('4 fields at most', (await p.$$('.gfield.filled')).length === 4 && !(await p.$('.gfield [data-p="gO"]')));
+  await p.selectOption('[data-p="rT"]', '3'); check('type shown in the block', (await txt('.cblk[data-blk="REVERB"] .ct span')) === 'Hall 1'); check('Hall has no density', !(await p.$('[data-p="rDn"]')));
+
+  /* every parameter of every chain and type against the table of the unit */
+  const all = await ev(async () => {
+    const { Q, Editor, Live, S } = QVE, out = { n: 0, single: 0, diff: [], ign: 0 }, flush = () => { while (Live.whole || Live.vals.size) Live.flush(); clearTimeout(Live.timer); Live.timer = null; };
+    const test = (what) => { for (const p0 of Q.layout(Editor.bytes).groups.flatMap(g => g.ps)) for (const q of [0, 1, 0.37]) {
+      const p = Q.layout(Editor.bytes).all.find(x => x.k === p0.k); if (!p || p.m || p.tap) continue;
+      const v = p.o ? p.o[Math.round(q * (p.o.length - 1))][0] : Math.round(p.min + q * (p.max - p.min)), n = UNIT.edits; Editor.set(p, v); flush(); out.n++; if (UNIT.edits > n) out.single++;
+      if (UNIT.edit.join() !== Editor.bytes.join() || Q.get(Editor.bytes, p) !== v) { out.diff.push(what + ' ' + p.k); Live.program(Editor.bytes, true); flush(); }
+    } };
+    for (let c = 0; c < 8; c++) { Editor.chain(c); flush(); test('chain ' + c);
+      for (const k of ['pT', 'rT', 'mT', 'dT']) { const sel = Q.layout(Editor.bytes).all.find(x => x.k === k); if (!sel || !sel.m) continue; for (const [v] of sel.o) { Editor.set(sel, v); flush(); if (UNIT.edit.join() !== Editor.bytes.join()) out.diff.push('type ' + c + k + v); if (k === 'dT' && v === 3) { for (let i = 0; i < 8; i++) { Editor.tap(i); flush(); test('tap ' + i); } } else test('chain ' + c + ' ' + k + v); } }
+    }
+    out.ign = UNIT.ignored.length; out.first = UNIT.ignored[0]; return out;
+  });
+  check('all values arrive at the right place (' + all.n + ')', !all.diff.length, all.diff.slice(0, 20)); check('single values used (' + all.single + ')', all.single > all.n * 0.8, all); check('unit ignored nothing', all.ign === 0, all);
+
+  /* ranges after random and chain changes */
+  const rnd = await ev(() => { const { Q, Editor, S } = QVE, live = S.live, badv = []; S.live = false; for (let i = 0; i < 400; i++) { if (i % 3 === 0) Editor.chain(i % 8); Editor.random(i % 2 === 0); for (const p of Q.layout(Editor.bytes).all) { const v = Q.get(Editor.bytes, p); if (p.o ? !p.o.some(o => o[0] === v) : v < p.min || (v > p.max && !p.k.endsWith('d'))) badv.push([Editor.bytes[0x44], p.k, v]); } const sum = [[13, 24], [35, 36], [44, 45], [49, 50], [54, 55], [59, 60], [64, 65], [75, 76]].reduce((s, [a, b]) => s + Editor.bytes[a] * 256 + Editor.bytes[b], 0); if (Editor.bytes[0x44] === 3 && Editor.bytes[0x27] === 3 && sum > 1500) badv.push(['taps', sum]); } S.live = live; return badv; });
+  check('random stays in range', !rnd.length, rnd.slice(0, 8));
+  const keep = await ev(() => { const { Q, Editor, S } = QVE; S.model = 'orig'; Editor.load(Q.INIT, { type: 'new' }, false); let plus = 0; const mix = Editor.bytes.slice(0x45, 0x4B).join(), mod = Editor.bytes.slice(0x50, 0x78).join(); for (let i = 0; i < 60; i++) { Editor.random(true); if (Q.needsPlus(Editor.bytes)) plus++; } const r = plus === 0 && Editor.bytes[0x44] === 0 && mix === Editor.bytes.slice(0x45, 0x4B).join() && mod === Editor.bytes.slice(0x50, 0x78).join(); S.model = 'plus'; return r; }); check('random keeps chain, mix, modulation, name and model', keep);
+  const back = await ev(() => { const { Q, Editor } = QVE; Editor.load(Q.INIT, { type: 'new' }, false); for (const c of [3, 2, 7, 5, 6, 1, 4, 0]) { Editor.chain(c); if (c === 3) { Editor.set(Q.layout(Editor.bytes).all.find(p => p.k === 'dT'), 3); } } return Q.layout(Editor.bytes).all.filter(p => Q.get(Editor.bytes, p) !== p.d).map(p => p.k); }); check('default values survive a tour through all chains', back.join() === 'dLt,dRt,rI1', back);     // 300 ms is the default of chains 2 and 3, chain 4 has only two reverb inputs
+
+  /* mouse, keyboard, live, undo, A/B */
+  await ev(() => { QVE.Editor.load(UNIT.programs[3], { type: 'new' }, true); }); await until(() => UNIT.edit[0x39] === 3); await ev(() => { QVE.UI.fields = [null, null, null, null]; QVE.UI.sig = ''; QVE.UI.editor(); UNIT.tx.length = 0; }); await p.click('#grpBtns [data-grp="REVERB"]');
+  const sl = p.locator('[data-p="rDe"]'), box = await sl.boundingBox(); await p.mouse.move(box.x + 5, box.y + 8); await p.mouse.down(); await p.mouse.move(box.x + box.width / 2, box.y + 8, { steps: 25 }); await p.mouse.up();
+  check('dragging sends single values', await until(() => UNIT.edit[0x39] >= 48 && UNIT.edit[0x39] <= 51 && UNIT.edit.join() === QVE.Editor.bytes.join()) && await ev(() => UNIT.tx.every(m => m.length === 12))); check('one undo step per drag', await ev(() => QVE.Editor.undoS.length === 1));
+  await sl.press('ArrowRight'); await sl.press('End'); check('keyboard on a slider', await until(() => UNIT.edit[0x39] === 99)); await sl.dblclick(); check('double click = default', await until(() => UNIT.edit[0x39] === 50));
+  check('marked as not saved', (await txt('#edDirty')).includes('nicht gesichert')); while (await p.isEnabled('#eUndo')) await p.click('#eUndo'); check('undo to the start', await until(() => UNIT.edit[0x39] === 3)); await p.keyboard.press('Control+y'); check('redo', await until(() => UNIT.edit[0x39] > 3));
+  await p.click('#eCmp'); check('A/B plays the original', await until(() => UNIT.edit[0x39] === 3)); await p.click('#eCmp'); check('A/B back', await until(() => UNIT.edit[0x39] > 3));
+  await p.click('[data-live="0"]'); await sleep(60); const n0 = await ev(() => UNIT.tx.length); await sl.press('Home'); await sleep(120); check('Live off sends nothing', await ev((n) => UNIT.tx.length === n, n0)); await p.click('[data-live="1"]'); check('Live on sends the program', await until(() => UNIT.edit[0x39] === 0));
+  await p.fill('#edName', 'MEIN HALL Ä 12'); await p.press('#edName', 'Enter'); check('name, unknown characters become spaces', await until(() => QVE.Q.getName(UNIT.edit) === 'MEIN HALL   12'));
+
+  /* programs in the unit */
+  await p.click('#devGrid [data-prog="42"]'); await p.click('.modal .mf button:has-text("Abbrechen")'); check('unsaved edits: cancel keeps them', await ev(() => QVE.Editor.dirty)); await p.click('#devGrid [data-prog="42"]'); await btn('Verwerfen');
+  check('click selects and loads', await until(() => UNIT.cur === 42 && QVE.Editor.name === 'PROG 42' && QVE.Editor.source.idx === 42)); check('program change sent', await ev(() => UNIT.tx.some(m => m.join() === '192,42'))); check('grid shows the name', (await txt('#devGrid [data-prog="42"] small')) === 'PROG 42'); check('source shown', (await txt('#edSource')) === 'GERÄT 42');
+  await sl.press('End'); await p.click('#ePos'); check('position preselected', (await p.inputValue('#tgt')) === '42'); await p.selectOption('#tgt', '55'); await btn('Weiter'); check('confirmation names the position', (await txt('.modal .big')) === '→ 55'); await btn('Schreiben');
+  check('stored and verified', await until(() => UNIT.programs[55][0x39] === 99 && !QVE.Transfer.active && !QVE.Editor.dirty && QVE.Editor.source.idx === 55)); check('other positions untouched', await ev(() => UNIT.programs[42][0x39] === 42 && UNIT.programs[54][0x39] === 54));
+  await p.dblclick('#devGrid [data-prog="55"]'); await p.waitForSelector('#nameIn'); await p.fill('#nameIn', 'Neuer Name'); await btn('OK'); check('rename in the unit', await until(() => QVE.Q.getName(UNIT.programs[55]) === 'Neuer Name' && UNIT.programs[55][0x39] === 99 && !QVE.Transfer.active)); check('name in grid and editor', (await txt('#devGrid [data-prog="55"] small')) === 'Neuer Name' && await ev(() => QVE.Editor.name === 'Neuer Name' && !QVE.Editor.dirty));
+
+  /* bank: read, open, insert, export, write */
+  await ev(() => { UNIT.split = true; }); await p.click('#devMenu'); const f1 = await save(async () => { await p.click('.menu button:has-text("Alle 100")'); }), d1 = fs.readFileSync(f1); check('bank file 14708 bytes', d1.length === 14708, d1.length); check('answers in pieces are read', await ev(() => QVE.Names.list.every((n, i) => i === 55 || n === 'PROG ' + i)));
+  await p.setInputFiles('#fileIn', f1); check('bank opened', await until(() => QVE.Sources.list.length === 1 && QVE.Sources.list[0].bank)); check('file = unit', await ev(() => QVE.Sources.list[0].programs.every((b, i) => b.join() === UNIT.programs[i].join())));
+  await p.click('#srcList .prow-l[data-idx="9"]'); check('click loads into the edit buffer', await until(() => QVE.Q.getName(UNIT.edit) === 'PROG 9')); check('row marked', (await p.$$('#srcList .prow-l.cur')).length === 1);
+  await p.click('#eInit'); await until(() => QVE.Editor.name === 'INIT'); await p.click('[data-act="insert"]'); await p.selectOption('#insPos', '11'); await btn('OK'); check('inserted', await ev(() => QVE.Q.getName(QVE.Sources.list[0].programs[11]) === 'INIT' && QVE.Sources.list[0].mod.has(11))); check('badge modified', (await p.$$('.badge.mod')).length === 1);
+  const f2 = await save(() => p.click('[data-act="export"]')); check('exported bank', fs.readFileSync(f2).length === 14708 && !(await p.$$('.badge.mod')).length); const f3 = await save(() => p.click('#eExport')); check('exported program', path.basename(f3) === 'INIT.syx' && fs.readFileSync(f3).length === 155 && fs.readFileSync(f3)[6] === 100, path.basename(f3));
+  await ev(() => { UNIT.split = false; UNIT.programs = UNIT.programs.map(() => new Array(128).fill(0)); UNIT.drop = { 20: 9 }; }); await p.click('[data-act="toDev"]'); check('warning before writing', (await txt('.modal .warnbox')).includes('100 Programme')); await btn('Schreiben');
+  check('failed position reported', await p.waitForSelector('.modal .mf button:has-text("erneut")', { timeout: 40000 }).then(() => true, () => false) && (await txt('.modal .mb')).includes('20')); await ev(() => { UNIT.drop = {}; }); await btn('Diese erneut schreiben');
+  check('bank complete after retry', await until(() => !QVE.Transfer.active && UNIT.programs.every((b, i) => b.join() === QVE.Sources.list[0].programs[i].join()), null, 15000));
+  await ev(() => { UNIT.programs[0][5] ^= 1; }); await p.click('[data-act="toDev"]'); await btn('Schreiben'); await until(() => QVE.Transfer.active && UNIT.tx.length); await sleep(400); check('controls locked during a transfer', await p.isDisabled('#ePos')); await p.click('#progCancel'); check('cancel', await until(() => !QVE.Transfer.active)); check('nothing of the cancelled transfer goes on', await ev(async () => { const n = UNIT.tx.length; await new Promise(r => setTimeout(r, 300)); return UNIT.tx.length === n; }));
+  fs.writeFileSync(path.join(tmp, 'x.syx'), Buffer.from([0xF0, 0x43, 0xF7])); await p.setInputFiles('#fileIn', path.join(tmp, 'x.syx')); check('foreign file refused', await until(() => [...document.querySelectorAll('.toast.err')].some(e => e.textContent.includes('keine Quadraverb')))); check('list unchanged', await ev(() => QVE.Sources.list.length === 1));
+  await p.setInputFiles('#fileIn', f3); check('single program opened', await until(() => QVE.Sources.list.length === 2 && !QVE.Sources.list[1].bank)); await p.click('#srcList .prow-l[data-idx="0"]:visible'); await p.click('li.src.open .shead button'); check('source closed', await ev(() => QVE.Sources.list.length === 1));
+
+  /* messages started on the unit */
+  await ev(() => { QVE.Editor.load(QVE.Q.INIT, { type: 'new' }, false); const b = UNIT.edit = UNIT.programs[30].slice(); QVE.Q.setName(b, 'VOM GERAET'); UNIT.emit(UNIT.dump(100)); }); check('dump sent by the unit is loaded', await until(() => QVE.Editor.name === 'VOM GERAET')); await ev(() => UNIT.emit([0xC0, 77])); check('program change of the unit marks the grid', await ev(() => document.querySelector('#devGrid .cur').dataset.prog === '77')); check('and loads the program', await until(() => QVE.Editor.name === 'PROG 77' && QVE.Editor.source.idx === 77));
+  await ev(() => { QVE.Editor.rename('X'); UNIT.emit(UNIT.dump(30)); }); check('unsaved edits are not overwritten', await ev(() => QVE.Editor.name === 'X')); await sleep(400);
+  await ev(() => { UNIT.edit = UNIT.programs[31].slice(); UNIT.emit([0xC0, 31]); }); await sleep(300); check('nor by a program change', await ev(() => QVE.Editor.name === 'X' && UNIT.edit[0x39] === 31));
+  await ev(() => { const { Q, Editor } = QVE; Editor.set(Q.layout(Editor.bytes).all.find(p => p.k === 'rDe'), 12); }); check('next change then sends the whole program', await until(() => UNIT.edit[0x39] === 12 && UNIT.edit.join() === QVE.Editor.bytes.join()));
+  await ev(() => { const { Q, Editor } = QVE; UNIT.tx.length = 0; Editor.set(Q.layout(Editor.bytes).all.find(p => p.k === 'rDe'), 13); }); check('and single values after that', await until(() => UNIT.edit[0x39] === 13) && await ev(() => UNIT.tx.length === 1 && UNIT.tx[0].length === 12));
+
+  /* no answer */
+  await ev(() => { UNIT.mute = true; }); await p.click('#btnTest'); check('no answer: status and hint', await until(() => document.querySelector('#statusTxt').textContent === 'Keine Antwort' && document.querySelector('#banner').textContent.includes('SYSEX ENABLE'))); await ev(() => { UNIT.mute = false; }); await p.click('#btnTest'); check('answer clears the hint', await until(() => !document.querySelector('#banner').textContent && document.querySelector('#statusTxt').textContent === 'Quadraverb verbunden'));
+
+  /* no notes: neither computer keyboard nor any control */
+  await ev(() => { document.activeElement.blur(); UNIT.tx.length = 0; }); for (const k of 'asdfghjkwetyuzx1') await p.keyboard.press(k); await sleep(80); check('computer keyboard sends nothing', await ev(() => UNIT.tx.length === 0));
+
+  /* settings, language, layout */
+  await p.click('#btnSettings'); check('settings show the steps on the unit', (await txt('.modal')).includes('SYSEX ENABLE: ON')); await p.click('.modal summary'); await p.fill('#set_settle', '9999'); await btn('OK'); check('settings are limited', await ev(() => QVE.S.settle === 2000)); await ev(() => { QVE.S.settle = 50; });
+  await p.click('[data-lang="en"]'); check('English', (await txt('[data-t="files"]')) === 'Files' && (await txt('#eRndM')) === 'Random mild'); check('no raw text keys', await ev(() => ![...document.querySelectorAll('[data-t]')].some(e => !e.textContent || e.textContent === e.dataset.t && e.dataset.t !== 'export'))); await p.click('[data-lang="de"]');
+  await ev(() => { QVE.Editor.dirty = false; });
+  for (const [w, hh] of [[1440, 900], [1280, 800], [1024, 768]]) { await p.setViewportSize({ width: w, height: hh }); for (let c = 0; c < 8; c++) { await ev((c) => { QVE.Editor.chain(c); QVE.UI.fields = QVE.UI.lay.groups.slice(0, 4).map(g => g.id).concat([null, null, null, null]).slice(0, 4); QVE.UI.sig = ''; QVE.UI.editor(); }, c);
+    const o = await ev(() => { const r = []; if (document.documentElement.scrollWidth > innerWidth) r.push('page'); for (const s of ['#chainView', '#chainBtns', '#grpBtns', '#edHead', '#grpFields', '#topbar', '#devGrid']) { const e = document.querySelector(s); if (e.scrollWidth > e.clientWidth + 1) r.push(s); } document.querySelectorAll('.cblk b').forEach(b => { if (b.scrollWidth > b.clientWidth + 1) r.push(b.textContent); }); return r; }); check(`layout ${w} chain ${c}`, !o.length, o); } }
+
+  /* real programs, if a bank file was given */
+  if (process.argv[2]) { await p.setInputFiles('#fileIn', process.argv[2]); await until(() => QVE.Sources.list[QVE.Sources.list.length - 1].programs.length > 1); const r = await ev(() => { const { Q, Sources } = QVE, l = Sources.list[Sources.list.length - 1].programs, out = []; l.forEach((b, i) => { for (const p of Q.layout(b).all) { const v = Q.get(b, p); if (p.o ? !p.o.some(o => o[0] === v) : v < p.min || v > p.max) out.push(Q.code(i) + ' ' + Q.getName(b).trim() + ' chain ' + b[0x44] + ' ' + p.n + '=' + v); } }); return { n: l.length, out }; }); console.log('real programs: ' + r.n + ', values outside the documented range: ' + r.out.length); r.out.slice(0, 30).forEach(x => console.log('   ' + x)); }
+
+  check('no script errors', !errs.length, errs); check('no network access', !net.length, net);
+  await browser.close(); fs.rmSync(tmp, { recursive: true, force: true }); console.log(`${ok} of ${ok + bad.length} checks passed`); process.exit(bad.length ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(2); });
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
