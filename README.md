@@ -9,7 +9,7 @@ Browser-Editor für den Alesis Quadraverb (Original und Plus). Eine einzige Date
 3. `index.html` öffnen, MIDI-Zugriff erlauben, Eingang und Ausgang wählen.
 4. Vor dem ersten Schreiben sichern: ⋮ rechts, „Alle 100 Programme lesen → Datei…“.
 
-Der Schalter oben rechts richtet den Editor auf die Software des Geräts ein: Original (1.x, 5 Signalketten) oder Plus (2.x, 8 Signalketten, Multi Tap, Panning, Tremolo). Beide PAGE-Tasten zusammen zeigen die Version.
+Der Schalter oben rechts richtet den Editor auf die Software des Geräts ein: Original (1.x, 5 Signalketten) oder Plus (2.x, 8 Signalketten, Multi Tap, Panning, Tremolo). Beide PAGE-Tasten zusammen zeigen die Version (laut Anwenderbericht, nicht aus den Alesis-Unterlagen).
 
 ## Bedienung
 
