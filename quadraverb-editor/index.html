@@ -131,6 +131,8 @@ select:focus,input:focus{border-color:var(--accent)}
 .prow.sel2{grid-template-columns:minmax(0,1fr)}
 .prow select{width:100%;min-width:0;padding:2px 4px;font-size:12px}
 .prow.changed .pl{color:var(--accent2)}
+.prow .pl.nl{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 6px;padding-bottom:2px}
+.pl.nl select,.pl.nl input{width:62px;flex:none;padding:1px 3px;font-size:11.5px;font-family:var(--mono)}
 .slider{position:relative;height:16px;border-radius:8px;background:#0b0d11;border:1px solid var(--line2);cursor:ew-resize;outline:none;touch-action:none}
 .slider:focus{border-color:var(--accent)}
 .slider .fill{position:absolute;left:0;top:0;bottom:0;border-radius:8px;background:linear-gradient(90deg,#8a4614,var(--accent))}
@@ -245,7 +247,7 @@ select:focus,input:focus{border-color:var(--accent)}
  *  MIDI data and memory map: Alesis QuadraVerb Service Manual 1.00, pages 16-33.
  *  Value texts: QuadraVerb user manual and QuadraVerb Plus addendum.
  *  "Abl." marks values that are not in these documents.
- *  Q (pure functions) · Settings · Midi · Dev (requests) · Live · Editor · Sources · UI · Transfer · App
+ *  Q (pure functions) · Settings · Midi · Dev (requests) · Live · Editor · Tempo · Sources · UI · Transfer · App
  * ===================================================================== */
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
@@ -409,15 +411,15 @@ const Q = (() => {
         ps.push({ k: 'tap', n: 'Tap Number', a: [A_TAP], fn: FN.DLY, pg: 3, min: 0, max: 7, d: 0, f: F.one, tap: 1 });
         TAPS.forEach((a, i) => {
           const x = { pre: [FN.DLY, 3, i], hid: i !== cur }, tp = [
-            P('t' + i + 'd', 'Tap ' + (i + 1) + ' Delay', [a[0], a[1]], FN.DLY, 4, 1, i === cur ? clamp(1500 - sum, 1, 1493) : 1493, 125, 'n', { ...x, unit: 'ms' }), P('t' + i + 'v', 'Tap ' + (i + 1) + ' Volume', a[2], FN.DLY, 5, 0, 99, 50, 'n', x),
+            P('t' + i + 'd', 'Tap ' + (i + 1) + ' Delay', [a[0], a[1]], FN.DLY, 4, 1, i === cur ? clamp(1500 - sum, 1, 1493) : 1493, 125, 'n', { ...x, unit: 'ms', nt: 1 }), P('t' + i + 'v', 'Tap ' + (i + 1) + ' Volume', a[2], FN.DLY, 5, 0, 99, 50, 'n', x),
             P('t' + i + 'p', 'Tap ' + (i + 1) + ' Pan', a[3], FN.DLY, 6, 0, 198, 99, 'bal', x), P('t' + i + 'f', 'Tap ' + (i + 1) + ' Feedback', a[4], FN.DLY, 7, 0, 99, 0, 'pct', x)];
           (i === cur ? ps : hidden).push(...tp);
         });
         ps.push(P('tM', 'Master Feedback', 0x68, FN.DLY, 8, 0, 99, 0, 'pct'));
       } else {
         const st = t === 1;
-        ps.push(P('dLt', st ? 'Left Delay' : 'Delay', [0x2A, 0x2B], FN.DLY, pg++, 1, max, dt, 'n', { unit: 'ms' }), P('dLf', st ? 'Left Feedback' : 'Feedback', 0x2C, FN.DLY, pg++, 0, 99, 0, 'pct'));
-        const r = [P('dRt', 'Right Delay', [0x2D, 0x2E], FN.DLY, pg++, 1, max, dt, 'n', { unit: 'ms' }), P('dRf', 'Right Feedback', 0x2F, FN.DLY, pg++, 0, 99, 0, 'pct')];
+        ps.push(P('dLt', st ? 'Left Delay' : 'Delay', [0x2A, 0x2B], FN.DLY, pg++, 1, max, dt, 'n', { unit: 'ms', nt: 1 }), P('dLf', st ? 'Left Feedback' : 'Feedback', 0x2C, FN.DLY, pg++, 0, 99, 0, 'pct'));
+        const r = [P('dRt', 'Right Delay', [0x2D, 0x2E], FN.DLY, pg++, 1, max, dt, 'n', { unit: 'ms', nt: st }), P('dRf', 'Right Feedback', 0x2F, FN.DLY, pg++, 0, 99, 0, 'pct')];
         (st ? ps : hidden).push(...r);
       }
       add('DELAY', 'Delay', DLY[t] || '?', ps);
@@ -513,6 +515,9 @@ const T = {
   initT: ['Startprogramm mit den Grundwerten des Handbuchs', 'Start program with the default values of the manual'], rndM: ['Zufall mild', 'Random mild'], rndW: ['Zufall wild', 'Random wild'], rndT: ['Signalkette, Mix und Modulation bleiben unverändert', 'Chain, mix and modulation stay as they are'],
   toPos: ['Programm → Position…', 'Program → position…'], toPosT: ['Das Programm aus dem Editor im Quadraverb speichern', 'Store the program of the editor in the Quadraverb'], exportOne: ['Exportieren (.syx)…', 'Export (.syx)…'],
   chain: ['Signalkette', 'Signal chain'], groups: ['Parametergruppen', 'Parameter groups'], plusOnly: ['nur Plus', 'Plus only'], pick: ['Gruppe oben wählen', 'Select a group above'], dbl: ['Doppelklick = Grundwert', 'Double click = default value'],
+  tempo: ['Tempo (BPM)', 'Tempo (BPM)'], tempoT: ['Der Quadraverb kennt nur Millisekunden, der Editor rechnet um. Delay-Zeiten mit Notenwert folgen dem Tempo. Das Tempo steht nicht im Programm.', 'The Quadraverb only knows milliseconds, the editor converts. Delay times with a note value follow the tempo. The tempo is not part of the program.'],
+  note: ['Notenwert', 'Note value'], noteT: ['Notenwert zum Tempo. Punkt = punktiert, T = Triole. Graue Werte sind länger als dieses Delay.', 'Note value at the tempo. Dot = dotted, T = triplet. Grey values are longer than this delay.'],
+  noteMax: ['Bei {b} BPM zu lang (höchstens {m} ms). Unverändert: {l}', 'Too long at {b} BPM (at most {m} ms). Not changed: {l}'],
   devProgs: ['Programme im Gerät', 'Programs in the unit'], devHint: ['Klick = wählen und laden, Doppelklick = Name ändern', 'Click = select and load, double click = rename'], actions: ['Aktionen', 'Actions'],
   readNames: ['Alle Namen einlesen', 'Read all names'], readBank: ['Alle 100 Programme lesen → Datei…', 'Read all 100 programs → file…'], cancel: ['Abbrechen', 'Cancel'], close: ['Schließen', 'Close'], write: ['Schreiben', 'Write'],
   log: ['MIDI-Log', 'MIDI log'], logClear: ['Leeren', 'Clear'],
@@ -545,10 +550,10 @@ function h(tag, attrs, ...kids) {
   e.append(...kids.flat(3).filter(x => x != null && x !== false)); return e;
 }
 const Settings = {
-  KEY: 'quadraverb.settings', data: { lang: 'de', model: 'orig', inId: '', inName: '', outId: '', outName: '', channel: 1, live: true, logOpen: false, pacing: 80, timeout: 1500, retries: 2, settle: 150, wheel: 'focus' },
+  KEY: 'quadraverb.settings', data: { lang: 'de', model: 'orig', inId: '', inName: '', outId: '', outName: '', channel: 1, live: true, logOpen: false, pacing: 80, timeout: 1500, retries: 2, settle: 150, wheel: 'focus', bpm: 120 },
   load() {
     try { Object.assign(this.data, JSON.parse(localStorage.getItem(this.KEY) || '{}')); } catch (e) { /* ignore */ }
-    const d = this.data; d.channel = clamp(d.channel | 0 || 1, 1, 16); d.pacing = clamp(+d.pacing || 80, 20, 500); d.timeout = clamp(+d.timeout || 1500, 200, 10000); d.retries = clamp(d.retries | 0, 0, 5); d.settle = clamp(+d.settle || 150, 50, 2000);
+    const d = this.data; d.channel = clamp(d.channel | 0 || 1, 1, 16); d.pacing = clamp(+d.pacing || 80, 20, 500); d.timeout = clamp(+d.timeout || 1500, 200, 10000); d.retries = clamp(d.retries | 0, 0, 5); d.settle = clamp(+d.settle || 150, 50, 2000); d.bpm = clamp(+d.bpm || 120, 40, 300);
     if (d.model !== 'plus') d.model = 'orig'; if (d.lang !== 'en') d.lang = 'de';
   },
   save() { try { localStorage.setItem(this.KEY, JSON.stringify(this.data)); } catch (e) { /* ignore */ } },
@@ -708,7 +713,7 @@ const Editor = {
   get name() { return Q.getName(this.bytes); },
   load(bytes, source, send) {
     this.compare(false, false); this.bytes = bytes.slice(); this.orig = bytes.slice(); this.source = source; this.undoS = []; this.redoS = []; this.lastKey = null; this.dirty = false; this.touched = true;
-    UI.editor(); UI.marks(); if (S.model === 'orig' && Q.needsPlus(bytes)) toast(t('plusOne'), 'warn', 5000);
+    Tempo.reset(); UI.editor(); UI.marks(); if (S.model === 'orig' && Q.needsPlus(bytes)) toast(t('plusOne'), 'warn', 5000);
     if (send) Live.program(this.bytes, true); else Live.stale = source.type !== 'dev' && source.type !== 'edit';
   },
   /** mut changes the bytes; p = a single parameter that can be sent on its own */
@@ -743,6 +748,26 @@ const Editor = {
         Q.put(b, p, Math.round(wild ? lo + R() * (hi - lo) : clamp(Q.get(b, p) + (R() * 2 - 1) * (p.max - p.min) * 0.12, p.min, Math.max(hi, Q.get(b, p)))));
       }
     }, null);
+  }
+};
+
+/** note values for the delay times: the unit only knows ms. A note value is recognized when a time changes, never when the tempo changes: a time set by hand stays */
+const Tempo = {
+  MIN: 40, MAX: 300, NOTES: [['1/1', 4], ['1/2.', 3], ['1/2', 2], ['1/2T', 4 / 3], ['1/4.', 1.5], ['1/4', 1], ['1/4T', 2 / 3], ['1/8.', .75], ['1/8', .5], ['1/8T', 1 / 3], ['1/16.', .375], ['1/16', .25], ['1/16T', 1 / 6]],
+  ms(i, bpm = S.bpm) { return Math.round(60000 / bpm * this.NOTES[i][1]); },
+  of(ms) { return this.NOTES.findIndex((_, i) => this.ms(i) === ms); },
+  link: {}, seen: {},
+  reset() { this.link = {}; this.seen = {}; },
+  bind(k, i, v) { this.link[k] = i; this.seen[k] = v; },
+  sync() { for (const p of UI.lay.all) if (p.nt) { const v = Q.get(Editor.bytes, p); if (v !== this.seen[p.k]) this.bind(p.k, this.of(v), v); } },
+  set(text) {
+    const v = parseFloat(String(text).replace(',', '.')); if (!Number.isFinite(v)) return;
+    const bpm = clamp(Math.round(v * 100) / 100, this.MIN, this.MAX), all = UI.lay.all.filter(p => p.nt), at = all.map(p => Q.get(Editor.bytes, p));
+    let todo = all.map(p => ({ p, i: this.link[p.k] })).filter(x => x.i >= 0).map(x => ({ ...x, v: this.ms(x.i, bpm) })), late = [], max = 0;
+    if (all.some(p => p.pre)) { const sum = all.reduce((s, p, k) => { const x = todo.find(y => y.p === p); return s + (x ? x.v : at[k]); }, 0); max = 1500; if (todo.length && sum > max) { late = ['Taps']; todo.forEach(x => { this.link[x.p.k] = -1; }); todo = []; } }     // all taps together
+    else { late = todo.filter(x => x.v > x.p.max).map(x => { this.link[x.p.k] = -1; return x.p.n; }); todo = todo.filter(x => x.v <= x.p.max); max = all.length ? all[0].max : 0; }
+    Settings.set('bpm', bpm); if (late.length) toast(t('noteMax', { b: bpm, m: max, l: late.join(', ') }), 'warn', 5000);
+    todo.forEach(x => this.bind(x.p.k, x.i, x.v)); if (todo.length) Editor.change(b => todo.forEach(x => Q.put(b, x.p, x.v)), 'bpm', todo.length === 1 && !todo[0].p.pre ? todo[0].p : null); UI.editor();
   }
 };
 
@@ -792,7 +817,7 @@ const UI = {
   },
   /* --- editor --- */
   editor() {
-    const b = Editor.bytes, lay = this.lay = Q.layout(b), A = Q.A;
+    const b = Editor.bytes, lay = this.lay = Q.layout(b), A = Q.A; Tempo.sync();
     const sig = [b[A.A_CFG], b[A.A_DLY], b[A.A_PCH], b[A.A_REV], b[A.A_MIX], b[A.A_TAP], S.model, S.lang].join();
     if (sig !== this.sig) { this.sig = sig; this.chain(); this.groupsRow(); this.cards(); } else this.blocks();
     for (const r of this.rows) r.upd();
@@ -826,7 +851,7 @@ const UI = {
       if (!id) return h('div', { class: 'gfield empty', 'data-field': k }, t('pick'));
       const g = this.lay.groups.find(x => x.id === id), card = h('div', { class: 'card' }, h('h4', null, g.title));
       if (id.startsWith('MOD')) for (let i = 0; i < g.ps.length; i += 3) { const [a, b, c] = g.ps.slice(i, i + 3); card.append(h('div', { class: 'mslot' }, h('div', { class: 'pl' }, 'Mod ' + (a.slot + 1)), this.select(a), this.select(b), this.slider(c))); }
-      else for (const p of g.ps) card.append(p.tap ? this.taps(p) : p.o ? this.selRow(p) : this.slider(p));
+      else { const at = g.ps.find(p => p.tap || p.nt); for (const p of g.ps) { if (p === at) card.append(this.tempo()); card.append(p.tap ? this.taps(p) : p.o ? this.selRow(p) : this.slider(p)); } }
       return h('div', { class: 'gfield filled', 'data-field': k, 'data-grp': id }, card);
     }));
     $$('#grpBtns button').forEach(b => { const on = this.fields.includes(b.dataset.grp); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
@@ -839,6 +864,16 @@ const UI = {
     return el;
   },
   selRow(p) { const row = h('div', { class: 'prow sel2' }, h('div', { class: 'pl' }, p.n), this.select(p)); this.rows.push({ upd: () => row.classList.toggle('changed', p.a.some(a => Editor.bytes[a] !== Editor.orig[a])) }); return row; },
+  tempo() {
+    const el = h('input', { type: 'number', id: 'bpm', min: Tempo.MIN, max: Tempo.MAX, step: 'any', title: t('tempoT') }); el.onchange = () => { Tempo.set(el.value); el.value = S.bpm; };
+    el.onkeydown = (e) => { if (e.key === 'Escape') { el.value = S.bpm; el.blur(); } }; this.rows.push({ upd: () => { if (document.activeElement !== el) el.value = S.bpm; } });
+    return h('label', { class: 'prow sel2', title: t('tempoT') }, h('span', { class: 'pl nl' }, h('span', null, t('tempo')), el));
+  },
+  note(p) {
+    const el = h('select', { 'data-note': p.k, 'aria-label': p.n + ' – ' + t('note'), title: t('noteT'), ondblclick: (e) => e.stopPropagation() }, h('option', { value: -1, disabled: true }, '–'), Tempo.NOTES.map(([n], i) => h('option', { value: i }, n)));
+    el.onchange = () => { const v = Tempo.ms(+el.value); Tempo.bind(p.k, +el.value, v); Editor.set(this.cur(p), v, 'n' + p.k + Date.now()); this.editor(); };
+    this.rows.push({ upd: () => { const q = this.cur(p); [...el.options].forEach(o => { if (+o.value >= 0) o.disabled = Tempo.ms(+o.value) > q.max; }); el.value = Tempo.link[p.k]; } }); return el;
+  },
   taps(p) {
     const btn = Array.from({ length: 8 }, (_, i) => h('button', { 'data-tap': i, 'aria-label': 'Tap ' + (i + 1), onclick: () => Editor.tap(i) }, i + 1));
     this.rows.push({ upd: () => btn.forEach((e, i) => e.classList.toggle('on', i === Q.get(Editor.bytes, p))) }); return h('div', { class: 'taps', role: 'group', 'aria-label': p.n }, btn);
@@ -846,7 +881,7 @@ const UI = {
   slider(p) {
     const fill = h('div', { class: 'fill' }), th = h('div', { class: 'thumb' }), val = h('div', { class: 'pv' });
     const sl = h('div', { class: 'slider', tabindex: 0, role: 'slider', 'aria-label': p.n, 'aria-valuemin': p.min, 'aria-valuemax': p.max, 'data-p': p.k }, fill, th);
-    const row = h('div', { class: 'prow', title: p.n + '\n' + t('dbl') }, h('div', { class: 'pl' }, p.n + (p.unit ? ' (' + p.unit + ')' : '')), sl, val);
+    const row = h('div', { class: 'prow', title: p.n + '\n' + t('dbl') }, h('div', { class: 'pl' + (p.nt ? ' nl' : '') }, h('span', null, p.n + (p.unit ? ' (' + p.unit + ')' : '')), p.nt && this.note(p)), sl, val);
     let drag = null; const at = (e) => { const r = sl.getBoundingClientRect(), q = this.cur(p); Editor.set(q, q.min + clamp((e.clientX - r.left) / r.width, 0, 1) * (q.max - q.min), drag); };
     sl.addEventListener('pointerdown', e => { if (e.button) return; sl.setPointerCapture(e.pointerId); drag = 'd' + p.k + e.timeStamp; sl.focus(); at(e); });
     sl.addEventListener('pointermove', e => { if (drag && sl.hasPointerCapture(e.pointerId)) at(e); });
@@ -1044,7 +1079,7 @@ function wire() {
   addEventListener('beforeunload', e => { if (Editor.dirty || Transfer.active || Sources.list.some(s => s.mod.size)) { e.preventDefault(); e.returnValue = ''; } });
 }
 async function boot() { wire(); UI.texts(); await Midi.init(); UI.ports(); }
-window.QVE = { Q, S, Midi, Dev, Live, Editor, Sources, UI, Transfer, App, Names };
+window.QVE = { Q, S, Midi, Dev, Live, Editor, Sources, UI, Transfer, App, Names, Tempo };
 boot().catch(e => { console.error(e); fail(e); });
 </script>
 </body>

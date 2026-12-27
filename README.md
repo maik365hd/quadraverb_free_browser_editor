@@ -15,6 +15,7 @@ Der Schalter oben rechts richtet den Editor auf die Software des Geräts ein: Or
 
 - **Signalkette:** Das Bild zeigt die Effekte in ihrer Reihenfolge, ein Klick auf einen Block öffnet seine Regler. Die Tasten darunter wählen die Kette: E = EQ, P = Pitch, D = Delay, R = Reverb, L = Leslie, G = Graphic EQ, RM = Ringmodulator, RS = Resonator, S = Sampling. E.P.D ist die Kette mit 5-Band-EQ.
 - **Regler:** Bis zu vier Gruppen nebeneinander, Doppelklick stellt den Grundwert ein. Bei „Live“ geht jede Änderung sofort in den Edit-Buffer.
+- **Tempo:** Im Delay-Block BPM eingeben und an der Delay-Zeit einen Notenwert wählen (1/1 bis 1/16T, Punkt = punktiert, T = Triole). Das Gerät kennt nur Millisekunden, der Editor rechnet um. Zeiten mit Notenwert folgen dem Tempo, von Hand eingestellte bleiben. Das Tempo merkt sich der Browser, es steht nicht im Programm und folgt nicht der DAW.
 - **Links:** `.syx`-Dateien öffnen, Programme laden, in die Bank einfügen, exportieren, Bank ins Gerät schreiben.
 - **Rechts:** Die 100 Programme im Gerät. Klick wählt und lädt, Doppelklick ändert den Namen.
 
