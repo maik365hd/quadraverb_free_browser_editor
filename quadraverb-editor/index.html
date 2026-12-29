@@ -74,9 +74,9 @@ select:focus,input:focus{border-color:var(--accent)}
 .prow-l{display:grid;grid-template-columns:24px minmax(0,1fr) auto auto 24px;gap:5px;align-items:center;padding:2px 4px 2px 6px;border-radius:5px;cursor:pointer;border:1px solid transparent;user-select:none}
 .prow-l:hover{background:var(--panel2)}
 .prow-l.cur{border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent);background:#262c38}
-.prow-l .code,.prow-l .ch{font-family:var(--mono);color:var(--dim);font-size:11px}
-.prow-l .ch{color:var(--dim2);font-size:10px}
-.prow-l .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prow-l .code{font-family:var(--mono);color:var(--dim);font-size:12px}
+.prow-l .ch{font-family:var(--mono);color:var(--dim);font-size:11px}
+.prow-l .nm{font-size:14px;line-height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .prow-l .md{color:var(--warn);font-size:10px}
 .prow-l .pm{padding:0 4px;font-size:13px;line-height:16px;background:transparent;border-color:transparent;color:var(--dim)}
 
@@ -147,9 +147,15 @@ select:focus,input:focus{border-color:var(--accent)}
 .rhead{display:flex;flex-wrap:wrap;align-items:center;gap:1px 6px;padding:9px 10px 6px}
 .rhead h3{margin:0;font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--dim);font-weight:700;flex:1}
 .rhead .rhint{flex:1 0 100%;font-size:10.5px;color:var(--dim2)}
-#devGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:minmax(26px,1fr);gap:3px;padding:0 10px 10px;overflow:auto;min-height:0;flex:1}
-#devGrid button{padding:0 2px;font-family:var(--mono);font-size:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;overflow:hidden;min-width:0}
-#devGrid button small{font-family:system-ui;font-size:9.5px;color:var(--dim);max-width:100%;overflow:hidden;white-space:nowrap}
+#devRead{margin:0 10px 8px;flex:none}
+.find{display:flex;align-items:center;gap:8px;padding:0 10px 8px;flex:none} .find[hidden]{display:none} #srcFind{padding-top:8px}
+.find input{flex:1;min-width:0;padding:6px 9px;font-size:13px;background:#0b0d11;border:1px solid var(--line2);border-radius:6px} .find input:focus{outline:2px solid var(--accent);outline-offset:0}
+.find input::placeholder{color:var(--dim);opacity:1} .find .cnt:empty{display:none} .find .cnt{font-size:12px;color:var(--dim);white-space:nowrap}
+.nohit{padding:14px 10px;text-align:center;color:var(--dim)}
+#devGrid{padding:0 6px 8px 8px;overflow-y:auto;overflow-x:hidden;min-height:0;flex:1}
+#devGrid button{display:grid;grid-template-columns:22px minmax(max-content,1fr) minmax(0,auto);gap:9px;align-items:baseline;width:100%;padding:4px 8px;text-align:left;font-size:14px;line-height:20px;background:transparent;border-color:transparent} #devGrid button[hidden]{display:none}
+#devGrid button:hover:not(:disabled){background:var(--panel2);border-color:transparent} #devGrid button:focus-visible{outline-offset:-2px}
+#devGrid .code{font-family:var(--mono);font-size:12px;color:var(--dim)} #devGrid .ch{font-size:12px;color:var(--dim);overflow:hidden;text-overflow:ellipsis}
 #devGrid button.cur{background:var(--accentbg);border-color:var(--accent);color:var(--accent2)}
 #prog{display:none;padding:8px 10px;border-top:1px solid var(--line);font-size:12px} #prog.show{display:block}
 #prog .lbl{display:flex;justify-content:space-between;gap:8px}
@@ -210,6 +216,7 @@ select:focus,input:focus{border-color:var(--accent)}
   <aside class="panel" id="filePanel">
     <div class="phead"><h2 data-t="files"></h2><span class="spacer"></span><button id="btnOpen" class="primary" data-t="open"></button></div>
     <div class="fnote" data-t="filesNote"></div>
+    <div class="find" id="srcFind" hidden><input type="search" data-tp="find" spellcheck="false" autocomplete="off"><span class="cnt" role="status"></span></div>
     <ul id="srcList"></ul>
   </aside>
   <section class="panel" id="editorPanel">
@@ -233,6 +240,8 @@ select:focus,input:focus{border-color:var(--accent)}
   <aside class="panel" id="devPanel">
     <div class="phead"><h2>Quadraverb</h2></div>
     <div class="rhead"><h3 data-t="devProgs"></h3><button id="devMenu" class="icon" data-tt="actions">&#8942;</button><span class="rhint" data-t="devHint"></span></div>
+    <button id="devRead" class="needs-io primary" data-t="readNames"></button>
+    <div class="find" id="devFind"><input type="search" data-tp="findN" spellcheck="false" autocomplete="off"><span class="cnt" role="status"></span></div>
     <div id="devGrid"></div>
     <div id="prog" role="status"><div class="lbl"><span id="progTxt"></span><span id="progPct" class="mono"></span></div><div class="bar"><i id="progBar"></i></div><button id="progCancel" class="danger" data-t="cancel"></button></div>
   </aside>
@@ -519,6 +528,7 @@ const T = {
   note: ['Notenwert', 'Note value'], noteT: ['Notenwert zum Tempo. Punkt = punktiert, T = Triole. Graue Werte sind länger als dieses Delay.', 'Note value at the tempo. Dot = dotted, T = triplet. Grey values are longer than this delay.'],
   noteMax: ['Bei {b} BPM zu lang (höchstens {m} ms). Unverändert: {l}', 'Too long at {b} BPM (at most {m} ms). Not changed: {l}'],
   devProgs: ['Programme im Gerät', 'Programs in the unit'], devHint: ['Klick = wählen und laden, Doppelklick = Name ändern', 'Click = select and load, double click = rename'], actions: ['Aktionen', 'Actions'],
+  find: ['Suchen: Name, Effekt, Nr.', 'Search: name, effect, no.'], findN: ['Suchen: Name oder Nummer', 'Search: name or number'], findCnt: ['{n} von {m}', '{n} of {m}'], noHit: ['Kein Treffer', 'No match'],
   readNames: ['Alle Namen einlesen', 'Read all names'], readBank: ['Alle 100 Programme lesen → Datei…', 'Read all 100 programs → file…'], cancel: ['Abbrechen', 'Cancel'], close: ['Schließen', 'Close'], write: ['Schreiben', 'Write'],
   log: ['MIDI-Log', 'MIDI log'], logClear: ['Leeren', 'Clear'],
   stNo: ['Browser ohne Web MIDI', 'No Web MIDI in this browser'], stDenied: ['MIDI verweigert', 'MIDI denied'], stWait: ['MIDI-Freigabe…', 'MIDI permission…'], stNone: ['Kein Ausgang gewählt', 'No output selected'], stOut: ['Nur senden, kein Eingang', 'Send only, no input'],
@@ -793,12 +803,17 @@ const Wheel = {
   acc: 0, el: null,
   on(e, el, p) { if (S.wheel === 'off' || document.activeElement !== el) return; e.preventDefault(); if (this.el !== el) { this.el = el; this.acc = 0; } this.acc += e.deltaMode ? -e.deltaY * 25 : -e.deltaY; const n = Math.trunc(this.acc / 50); if (n) { this.acc -= n * 50; const q = UI.cur(p); Editor.set(q, Q.get(Editor.bytes, q) + n, 'w' + p.k); } }
 };
+/** search in program lists: every word has to occur in name or effect; a number also finds the beginning of a program number */
+const finder = (q) => { const w = q.toLowerCase().split(/\s+/).filter(Boolean); return (code, text) => { const s = text.toLowerCase(); return w.every(x => s.includes(x) || (/^\d+$/.test(x) && (code.startsWith(x) || +code === +x))); }; };
 const UI = {
+  lastQ: '',
+  query(id) { return $(`#${id} input`).value.trim(); },
+  found(id, n, m) { $(`#${id} .cnt`).textContent = this.query(id) ? t('findCnt', { n, m }) : ''; },
   fields: [null, null, null, null], rows: [], sig: '', lay: null,
   cur(p) { return this.lay.all.find(x => x.k === p.k) || p; },
   texts() {
     document.documentElement.lang = S.lang;
-    $$('[data-t]').forEach(e => { e.textContent = t(e.dataset.t); }); $$('[data-tt]').forEach(e => { e.title = t(e.dataset.tt); if (!e.textContent.trim() || e.tagName !== 'BUTTON') e.setAttribute('aria-label', t(e.dataset.tt)); }); $$('[data-ta]').forEach(e => e.setAttribute('aria-label', t(e.dataset.ta)));
+    $$('[data-t]').forEach(e => { e.textContent = t(e.dataset.t); }); $$('[data-tt]').forEach(e => { e.title = t(e.dataset.tt); if (!e.textContent.trim() || e.tagName !== 'BUTTON') e.setAttribute('aria-label', t(e.dataset.tt)); }); $$('[data-ta]').forEach(e => e.setAttribute('aria-label', t(e.dataset.ta))); $$('[data-tp]').forEach(e => { e.placeholder = t(e.dataset.tp); e.setAttribute('aria-label', t(e.dataset.tp)); });
     $$('#langSeg button').forEach(b => b.classList.toggle('on', b.dataset.lang === S.lang)); $$('#modelSeg button').forEach(b => b.classList.toggle('on', b.dataset.model === S.model));
     this.sig = ''; Banner.render(); this.ports(); this.editor(); this.files(); this.grid();
   },
@@ -897,28 +912,40 @@ const UI = {
   },
   /* --- files --- */
   files(focus) {
-    const ul = $('#srcList'), top = ul.scrollTop;
+    if (focus) $('#srcFind input').value = '';                       // a file just opened is always shown
+    const ul = $('#srcList'), top = ul.scrollTop, q = this.query('srcFind'), hit = finder(q); let n = 0, m = 0; $('#srcFind').hidden = !Sources.list.length;
     ul.replaceChildren(...(Sources.list.length ? Sources.list.map(s => {
-      const li = h('li', { class: 'src' + (s.open ? ' open' : ''), 'data-src': s.id }, h('div', { class: 'shead', title: s.file, onclick: () => { s.open = !s.open; this.files(); } }, h('span', { class: 'arr' }, s.open ? '▾' : '▸'), h('span', { class: 'sn' }, s.name),
+      const show = (b, i) => { const ok = hit(s.bank ? Q.code(i) : String(i + 1), Q.getName(b) + ' ' + Q.CHAINS[b[Q.A.A_CFG]].name); m++; if (ok) n++; return ok; };
+      const vis = s.programs.map(show), any = vis.includes(true), open = q ? any : s.open; if (q && !any) return null;
+      const li = h('li', { class: 'src' + (open ? ' open' : ''), 'data-src': s.id }, h('div', { class: 'shead', title: s.file, onclick: () => { s.open = !s.open; this.files(); } }, h('span', { class: 'arr' }, open ? '▾' : '▸'), h('span', { class: 'sn' }, s.name),
         s.mod.size > 0 && h('span', { class: 'badge mod' }, t('modified')), h('span', { class: 'badge' }, s.programs.length), h('button', { title: t('remove'), 'aria-label': t('remove'), onclick: (e) => { e.stopPropagation(); App.closeSource(s).catch(fail); } }, '×')));
-      if (s.open) {
+      if (open) {
         li.append(h('div', { class: 'sbar' }, s.bank && h('button', { class: 'needs-io', 'data-act': 'toDev', title: t('toDevT'), onclick: () => App.writeBank(s).catch(fail) }, t('toDev')), h('button', { 'data-act': 'export', onclick: () => App.exportSource(s).catch(fail) }, t('export')), s.bank && h('button', { 'data-act': 'insert', title: t('insertT'), onclick: () => App.insert(s, null).catch(fail) }, t('insert'))));
         li.append(h('ul', { class: 'plist' }, s.programs.map((b, i) => {
+          if (!vis[i]) return null;
           const n = Q.getName(b).trim() || '–', C = Q.CHAINS[b[Q.A.A_CFG]], menu = (a) => App.programMenu(a, s, i);
           const row = h('li', { class: 'prow-l', 'data-idx': i, title: n + ' · ' + C.name, onclick: () => App.loadFrom(s, i).catch(fail), oncontextmenu: (e) => { e.preventDefault(); menu(row); } }, h('span', { class: 'code' }, s.bank ? Q.code(i) : i + 1), h('span', { class: 'nm' }, n), h('span', { class: 'md' }, s.mod.has(i) ? '●' : ''), h('span', { class: 'ch' }, C.code), h('button', { class: 'pm', 'aria-label': n + ' – ' + t('actions'), onclick: (e) => { e.stopPropagation(); menu(e.currentTarget); } }, '⋮'));
           return row;
-        })));
+        }).filter(Boolean)));
       }
       return li;
-    }) : [h('li', { class: 'empty' }, t('filesNone'))]));
+    }).filter(Boolean) : [h('li', { class: 'empty' }, t('filesNone'))]));
+    if (q && !n) ul.append(h('li', { class: 'empty' }, t('noHit'))); this.found('srcFind', n, m);
     ul.scrollTop = top; if (focus) { const e = $(`[data-src="${focus}"]`, ul); if (e) e.scrollIntoView({ block: 'nearest' }); } this.marks(); this.status();
   },
   marks() { const s = Editor.source; $$('#srcList li.src').forEach(li => $$('.prow-l', li).forEach(r => r.classList.toggle('cur', s.type === 'src' && s.id === li.dataset.src && s.idx === +r.dataset.idx))); },
   /* --- programs in the unit --- */
   grid() {
     const g = $('#devGrid');
-    if (!g.children.length) for (let i = 0; i < 100; i++) g.append(h('button', { 'data-prog': i, onclick: (e) => { if (e.detail < 2) App.play(i).catch(fail); }, ondblclick: () => App.renameInUnit(i).catch(fail) }, Q.code(i), h('small')));
-    [...g.children].forEach((b, i) => { b.classList.toggle('cur', i === Dev.prog); $('small', b).textContent = Names.list[i].trim(); b.title = Names.full(i); }); this.status();
+    if (!g.children.length) { for (let i = 0; i < 100; i++) g.append(h('button', { 'data-prog': i, onclick: (e) => { if (e.detail < 2) App.play(i).catch(fail); }, ondblclick: () => App.renameInUnit(i).catch(fail) }, h('span', { class: 'code' }, Q.code(i)), h('span', { class: 'nm' }))); g.append(h('div', { class: 'nohit' })); }
+    $$('button', g).forEach((b, i) => { const c = i === Dev.prog, was = b.classList.contains('cur'); b.classList.toggle('cur', c); $('.nm', b).textContent = Names.list[i].trim(); b.title = Names.full(i); if (c && !was) b.scrollIntoView({ block: 'nearest' }); });
+    $('#devRead').hidden = Names.list.every(n => n !== ''); this.gridFind(); this.status();
+  },
+  gridFind() {
+    const hit = finder(this.query('devFind')), l = $$('#devGrid button'); let n = 0;
+    l.forEach((b, i) => { b.hidden = !hit(Q.code(i), Names.list[i]); if (!b.hidden) n++; });
+    const no = $('#devGrid .nohit'); no.hidden = n > 0; no.textContent = t('noHit'); this.found('devFind', n, l.length);
+    const q = this.query('devFind'), c = $('#devGrid button.cur'); if (this.lastQ && !q && c) c.scrollIntoView({ block: 'nearest' }); this.lastQ = q;      // search cleared: back to the current program
   },
   progress(show, text, f) { $('#prog').classList.toggle('show', show); if (text != null) $('#progTxt').textContent = text; if (f != null) { $('#progBar').style.width = f * 100 + '%'; $('#progPct').textContent = Math.round(f * 100) + '%'; } }
 };
@@ -1020,9 +1047,10 @@ const App = {
       idx = [...r.bad, ...rest];
     }
   },
+  readNames() { return Transfer.run(async () => { await Transfer.readAll(); toast(t('namesOk'), 'ok'); }); },
   deviceMenu(a) {
     const off = !Midi.input || !Midi.output || !!Transfer.active;
-    Menu.show(a, [{ label: t('readNames'), disabled: off, action: () => Transfer.run(async () => { await Transfer.readAll(); toast(t('namesOk'), 'ok'); }) }, { label: t('readBank'), disabled: off, action: () => this.readBank().catch(fail) }]);
+    Menu.show(a, [{ label: t('readNames'), disabled: off, action: () => this.readNames().catch(fail) }, { label: t('readBank'), disabled: off, action: () => this.readBank().catch(fail) }]);
   },
   async readBank() { const f = await pickSave('Quadraverb-Bank.syx'); if (!f) return; await Transfer.run(async () => { const l = await Transfer.readAll(); await f.write(Q.msgBank(l)); toast(t('readOk', { f: f.name }), 'ok', 5000); }); },
   /* --- files --- */
@@ -1061,12 +1089,15 @@ function wire() {
   const ch = $('#selCh'); for (let i = 1; i <= 16; i++) ch.append(h('option', { value: i }, i)); ch.value = S.channel; ch.onchange = () => Settings.set('channel', +ch.value);
   for (const [sel, kind, key] of [['#selIn', 'inputs', 'in'], ['#selOut', 'outputs', 'out']]) $(sel).onchange = (e) => { const p = Midi.list(kind).find(x => x.id === e.target.value); S[key + 'Id'] = p ? p.id : ''; S[key + 'Name'] = p ? p.name : ''; Settings.save(); UI.ports(); };
   $$('#langSeg button').forEach(b => { b.onclick = () => { Settings.set('lang', b.dataset.lang); UI.texts(); }; }); $$('#modelSeg button').forEach(b => { b.onclick = () => { Settings.set('model', b.dataset.model); UI.texts(); }; });
+  for (const [id, go] of [['srcFind', () => UI.files()], ['devFind', () => UI.gridFind()]]) {
+    const e = $(`#${id} input`); e.oninput = go; e.onkeydown = (k) => { if (k.key === 'Enter' && UI.query(id)) { const f = $(id === 'srcFind' ? '#srcList .prow-l' : '#devGrid button:not([hidden]):not(:disabled)'); if (f) f.click(); } };
+  }
   $('#btnTest').onclick = () => App.test().catch(fail); $('#btnSettings').onclick = () => App.settings(); $('#btnOpen').onclick = () => $('#fileIn').click(); $('#fileIn').onchange = (e) => { const f = [...e.target.files]; e.target.value = ''; App.open(f).catch(fail); };
   const nm = $('#edName'); nm.onchange = () => { Editor.rename(nm.value); nm.value = Editor.name; }; nm.onkeydown = (e) => { if (e.key === 'Enter') nm.blur(); else if (e.key === 'Escape') { nm.value = Editor.name; nm.blur(); } };
   $$('#liveSeg button').forEach(b => { b.onclick = () => { Settings.set('live', b.dataset.live === '1'); if (S.live) Live.program(Editor.bytes); UI.editor(); }; });
   $('#eUndo').onclick = () => Editor.undo(); $('#eRedo').onclick = () => Editor.redo(); $('#eCmp').onclick = () => Editor.compare(!Editor.comparing);
   $('#eInit').onclick = async () => { if (await App.mayDiscard()) Editor.load(Q.INIT, { type: 'new' }, S.live); }; $('#eRndM').onclick = () => Editor.random(false); $('#eRndW').onclick = () => Editor.random(true);
-  $('#ePos').onclick = () => App.toPosition().catch(fail); $('#eExport').onclick = () => App.exportEditor().catch(fail); $('#devMenu').onclick = (e) => App.deviceMenu(e.currentTarget); $('#progCancel').onclick = () => Transfer.cancel();
+  $('#ePos').onclick = () => App.toPosition().catch(fail); $('#eExport').onclick = () => App.exportEditor().catch(fail); $('#devRead').onclick = () => App.readNames().catch(fail); $('#devMenu').onclick = (e) => App.deviceMenu(e.currentTarget); $('#progCancel').onclick = () => Transfer.cancel();
   $('#logPanel').classList.toggle('open', S.logOpen); $('#logToggle').onclick = () => Settings.set('logOpen', $('#logPanel').classList.toggle('open')); $('#logClear').onclick = () => $('#log').replaceChildren();
   let deep = 0; const isF = (e) => e.dataTransfer && [...e.dataTransfer.types].includes('Files'), dh = $('#dropHint');
   addEventListener('dragenter', e => { if (isF(e)) { deep++; dh.classList.add('show'); } }); addEventListener('dragleave', e => { if (isF(e) && --deep <= 0) { deep = 0; dh.classList.remove('show'); } });

@@ -17,7 +17,8 @@ Der Schalter oben rechts richtet den Editor auf die Software des Geräts ein: Or
 - **Regler:** Bis zu vier Gruppen nebeneinander, Doppelklick stellt den Grundwert ein. Bei „Live“ geht jede Änderung sofort in den Edit-Buffer.
 - **Tempo:** Im Delay-Block BPM eingeben und an der Delay-Zeit einen Notenwert wählen (1/1 bis 1/16T, Punkt = punktiert, T = Triole). Das Gerät kennt nur Millisekunden, der Editor rechnet um. Zeiten mit Notenwert folgen dem Tempo, von Hand eingestellte bleiben. Das Tempo merkt sich der Browser, es steht nicht im Programm und folgt nicht der DAW.
 - **Links:** `.syx`-Dateien öffnen, Programme laden, in die Bank einfügen, exportieren, Bank ins Gerät schreiben.
-- **Rechts:** Die 100 Programme im Gerät. Klick wählt und lädt, Doppelklick ändert den Namen.
+- **Rechts:** Die 100 Programme im Gerät. Klick wählt und lädt, Doppelklick ändert den Namen. „Alle Namen einlesen“ holt beim ersten Mal die Namen; danach merkt sie sich der Browser.
+- **Suche:** Links in den geöffneten Dateien nach Name, Signalkette und Nummer, rechts im Gerät nach Name und Nummer, mehrere Wörter in beliebiger Reihenfolge. Enter nimmt den ersten Treffer.
 
 Geschriebene Programme liest der Editor zurück und vergleicht sie, weil der Quadraverb selbst nichts bestätigt.
 
