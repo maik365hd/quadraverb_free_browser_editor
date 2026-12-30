@@ -144,19 +144,27 @@ select:focus,input:focus{border-color:var(--accent)}
 .mslot .prow .pl{display:none}
 
 /* device panel */
-.rhead{display:flex;flex-wrap:wrap;align-items:center;gap:1px 6px;padding:9px 10px 6px}
-.rhead h3{margin:0;font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--dim);font-weight:700;flex:1}
-.rhead .rhint{flex:1 0 100%;font-size:10.5px;color:var(--dim2)}
+.rhint{font-size:11px;line-height:15px;color:var(--dim);padding:0 10px 8px}
+#bufBox{margin:9px 10px;padding:8px 10px;border:1px solid var(--line2);border-radius:8px;background:var(--bg2)}
+#bufBox .bh,#bufBox .bn{display:flex;align-items:center;gap:8px;min-width:0} #bufBox .bh{justify-content:space-between}
+#bufBox h3{margin:0;font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--dim);font-weight:700}
+#bufState{font-size:11px;color:var(--dim)} #bufState.live{color:var(--ok)}
+#bufName{font-size:14px;line-height:20px;font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:pre} #bufSrc{max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#bufFx{font-size:12px;line-height:16px;color:var(--dim)} #bufFx span{white-space:nowrap}
+.bb{display:flex;gap:6px} .bb button{flex:1;padding:4px 6px;font-size:12px;min-width:0} #bufBox .bb{margin-top:7px}
+#tabSeg{display:flex;margin:0 10px 7px} #tabSeg button{flex:auto;padding:5px 6px}
+#romBar{padding:0 0 8px} #romBar .rhint{padding-bottom:6px} #romBar .bb{padding:0 10px} #romBar[hidden],#devGrid[hidden],#romGrid[hidden],#devRead[hidden]{display:none}
 #devRead{margin:0 10px 8px;flex:none}
 .find{display:flex;align-items:center;gap:8px;padding:0 10px 8px;flex:none} .find[hidden]{display:none} #srcFind{padding-top:8px}
 .find input{flex:1;min-width:0;padding:6px 9px;font-size:13px;background:#0b0d11;border:1px solid var(--line2);border-radius:6px} .find input:focus{outline:2px solid var(--accent);outline-offset:0}
 .find input::placeholder{color:var(--dim);opacity:1} .find .cnt:empty{display:none} .find .cnt{font-size:12px;color:var(--dim);white-space:nowrap}
 .nohit{padding:14px 10px;text-align:center;color:var(--dim)}
-#devGrid{padding:0 6px 8px 8px;overflow-y:auto;overflow-x:hidden;min-height:0;flex:1}
-#devGrid button{display:grid;grid-template-columns:22px minmax(0,1fr);gap:0 9px;align-items:baseline;width:100%;padding:4px 8px;text-align:left;font-size:14px;line-height:20px;background:transparent;border-color:transparent} #devGrid button[hidden]{display:none}
-#devGrid button:hover:not(:disabled){background:var(--panel2);border-color:transparent} #devGrid button:focus-visible{outline-offset:-2px}
-#devGrid .code{font-family:var(--mono);font-size:12px;color:var(--dim)} #devGrid .fx,.prow-l .fx{grid-column:2;font-size:12px;line-height:16px;color:var(--dim);white-space:normal} .prow-l .fx{grid-column:2/-1} .fx span{white-space:nowrap} .fx:empty{display:none}
-#devGrid button.cur{background:var(--accentbg);border-color:var(--accent);color:var(--accent2)}
+#devGrid,#romGrid{padding:0 6px 8px 8px;overflow-y:auto;overflow-x:hidden;min-height:0;flex:1}
+#devGrid button,.rmain{display:grid;grid-template-columns:22px minmax(0,1fr);gap:0 9px;align-items:baseline;width:100%;padding:4px 8px;text-align:left;font-size:14px;line-height:20px;background:transparent;border-color:transparent} #devGrid button[hidden]{display:none}
+#devGrid button:hover:not(:disabled),.rmain:hover:not(:disabled){background:var(--panel2);border-color:transparent} #devGrid button:focus-visible,.rmain:focus-visible{outline-offset:-2px}
+#devGrid .code,.rmain .code{font-family:var(--mono);font-size:12px;color:var(--dim)} #devGrid .fx,.rmain .fx,.prow-l .fx{grid-column:2;font-size:12px;line-height:16px;color:var(--dim);white-space:normal} .prow-l .fx{grid-column:2/-1} .fx span{white-space:nowrap} .fx:empty{display:none}
+#devGrid button.cur,.rrow.cur .rmain{background:var(--accentbg);border-color:var(--accent);color:var(--accent2)}
+.rrow{display:flex;gap:4px;align-items:center} .rrow[hidden]{display:none} .rmain{flex:1;min-width:0} .rto{flex:none;padding:2px 8px;font-size:13px}
 #prog{display:none;padding:8px 10px;border-top:1px solid var(--line);font-size:12px} #prog.show{display:block}
 #prog .lbl{display:flex;justify-content:space-between;gap:8px}
 .bar{height:9px;border-radius:5px;background:#0b0d11;overflow:hidden;border:1px solid var(--line);margin:6px 0}
@@ -239,11 +247,20 @@ select:focus,input:focus{border-color:var(--accent)}
     <div id="grpFields"></div>
   </section>
   <aside class="panel" id="devPanel">
-    <div class="phead"><h2>Quadraverb</h2></div>
-    <div class="rhead"><h3 data-t="devProgs"></h3><button id="devMenu" class="icon" data-tt="actions">&#8942;</button><span class="rhint" data-t="devHint"></span></div>
+    <div class="phead"><h2>Quadraverb</h2><span class="spacer"></span><button id="devMenu" class="icon" data-tt="actions">&#8942;</button></div>
+    <div id="bufBox">
+      <div class="bh"><h3 data-t="buf"></h3><span id="bufState"></span></div>
+      <div class="bn"><span class="nm" id="bufName"></span><span class="lcd" id="bufSrc"></span></div>
+      <div class="fx" id="bufFx"></div>
+      <div class="bb"><button id="bufGet" class="needs-io" data-t="bufGet" data-tt="bufGetT"></button><button id="bufStore" class="needs-io" data-t="bufStore" data-tt="toPosT"></button></div>
+    </div>
+    <div class="seg" id="tabSeg"><button data-tab="mem" data-t="tabMem"></button><button data-tab="rom" data-t="tabRom"></button></div>
+    <div class="rhint" id="tabHint"></div>
     <button id="devRead" class="needs-io primary" data-t="readNames"></button>
+    <div id="romBar"><div class="rhint" id="romSrc"></div><div class="bb"><button id="romRead" class="needs-io" data-t="romRead" data-tt="romReadH"></button><button id="romAll" class="needs-io" data-tt="romAllH"></button></div></div>
     <div class="find" id="devFind"><input type="search" data-tp="find" spellcheck="false" autocomplete="off"><span class="cnt" role="status"></span></div>
     <div id="devGrid"></div>
+    <div id="romGrid"></div>
     <div id="prog" role="status"><div class="lbl"><span id="progTxt"></span><span id="progPct" class="mono"></span></div><div class="bar"><i id="progBar"></i></div><button id="progCancel" class="danger" data-t="cancel"></button></div>
   </aside>
 </main>
@@ -515,7 +532,9 @@ const Q = (() => {
   const fxWords = (c, fx) => fx + ' ' + CHAINS[c].name + (/ping-pong/i.test(fx) ? ' pingpong' : '');
   const needsPlus = (b) => b[A_CFG] > 4 || layout(b).all.some(p => p.plus && p.plus.includes(get(b, p)));
   const code = (i) => String(i).padStart(2, '0');
-  return { HDR, EDIT, ALL, SIZE, pack, unpack, msgParam, msgDump, msgRequest, msgBank, parseDump, parseFile, getName, setName, CHAINS, layout, refit, setChain, get, put, INIT, effects, fxWords, needsPlus, code, A: { A_CFG, A_DLY, A_PCH, A_REV, A_MIX, A_TAP, A_NAME } };
+  /** the last 4 bytes are not part of the program */
+  const same = (a, b) => a.every((x, k) => k >= 0x7C || x === b[k]);
+  return { same, HDR, EDIT, ALL, SIZE, pack, unpack, msgParam, msgDump, msgRequest, msgBank, parseDump, parseFile, getName, setName, CHAINS, layout, refit, setChain, get, put, INIT, effects, fxWords, needsPlus, code, A: { A_CFG, A_DLY, A_PCH, A_REV, A_MIX, A_TAP, A_NAME } };
 })();
 
 /* =====================================================================
@@ -535,7 +554,18 @@ const T = {
   tempo: ['Tempo (BPM)', 'Tempo (BPM)'], tempoT: ['Der Quadraverb kennt nur Millisekunden, der Editor rechnet um. Delay-Zeiten mit Notenwert folgen dem Tempo. Das Tempo steht nicht im Programm.', 'The Quadraverb only knows milliseconds, the editor converts. Delay times with a note value follow the tempo. The tempo is not part of the program.'],
   note: ['Notenwert', 'Note value'], noteT: ['Notenwert zum Tempo. Punkt = punktiert, T = Triole. Graue Werte sind länger als dieses Delay.', 'Note value at the tempo. Dot = dotted, T = triplet. Grey values are longer than this delay.'],
   noteMax: ['Bei {b} BPM zu lang (höchstens {m} ms). Unverändert: {l}', 'Too long at {b} BPM (at most {m} ms). Not changed: {l}'],
-  devProgs: ['Programme im Gerät', 'Programs in the unit'], devHint: ['Klick = wählen und laden, Doppelklick = Name ändern', 'Click = select and load, double click = rename'], actions: ['Aktionen', 'Actions'],
+  buf: ['Edit-Buffer', 'Edit buffer'], bufIn: ['● im Gerät', '● in the unit'], bufEd: ['○ nur im Editor', '○ editor only'], bufGet: ['Vom Gerät holen', 'Get from unit'], bufGetT: ['Den aktuellen Edit-Buffer des Geräts in den Editor laden', 'Load the current edit buffer of the unit into the editor'], bufStore: ['Speichern auf…', 'Store at…'],
+  tabMem: ['Programmspeicher 00–99', 'Program memory 00–99'], tabRom: ['ROM 00–89', 'ROM 00–89'], srcRom: ['ROM {p}', 'ROM {p}'], romHint: ['Klick = in den Edit-Buffer laden, → = auf einen Programmplatz schreiben', 'Click = load into the edit buffer, → = write to a program position'],
+  romBase: ['Mitgelieferte Werksliste, Stand Software 2.x.', 'Built-in factory list, software 2.x.'], romGap: ['80–89 fehlen beim Original. Exakter Stand deines Geräts: „ROM einlesen…“.', '80–89 are missing for the original. For the exact content of your unit use “Read ROM…”.'], romOwn: ['Aus deinem Gerät eingelesen am {d}.', 'Read from your unit on {d}.'], romNone: ['Nur im Gerät, erst ROM einlesen', 'Only in the unit, read the ROM first'],
+  romTo: ['ROM {p} auf einen Programmplatz schreiben…', 'Write ROM {p} to a program position…'], romAll: ['Alle {n} → {r}…', 'All {n} → {r}…'], romAllH: ['Den Programmspeicher mit den Werksprogrammen überschreiben', 'Overwrite the program memory with the factory programs'],
+  romAllT: ['Programmspeicher aus dem ROM überschreiben', 'Overwrite the program memory from ROM'], romAllWhat: ['{n} Werksprogramme schreiben nach', 'Write {n} factory programs to'], romAllWarn: ['Deine Programme auf {r} werden überschrieben. Die übrigen Plätze bleiben unverändert.', 'Your programs at {r} will be overwritten. The other positions stay as they are.'], saveFirst: ['Erst alles sichern', 'Back up first'], romAllOk: ['Werksprogramme geschrieben und geprüft: {r}', 'Factory programs written and verified: {r}'],
+  romRead: ['ROM einlesen…', 'Read ROM…'], romReadH: ['Die Werksprogramme deines Geräts übernehmen', 'Take over the factory programs of your unit'], romReadT: ['ROM des Geräts einlesen', 'Read the ROM of the unit'],
+  romWhy: ['Das ROM lässt sich nicht direkt per MIDI lesen. Deshalb in vier Schritten:', 'The ROM cannot be read directly over MIDI. So it takes four steps:'],
+  romPlan: [['Der Editor sichert deine 100 Programme in eine Datei.', 'Du rufst am Gerät die 90 Werksprogramme ab.', 'Der Editor liest sie ein.', 'Der Editor schreibt deine Programme zurück und prüft sie.'], ['The editor saves your 100 programs to a file.', 'You recall the 90 factory programs on the unit.', 'The editor reads them.', 'The editor writes your programs back and verifies them.']],
+  romStart: ['Sichern und starten', 'Back up and start'], romDoT: ['Jetzt am Quadraverb', 'Now on the Quadraverb'], romDo: [['STORE drücken.', 'PAGE ▲ drücken, bis RECALL ALL 90 ALESIS PROGRAMS erscheint.', 'STORE drücken. Es erscheint PROGRAM STORED.'], ['Press STORE.', 'Press PAGE ▲ until RECALL ALL 90 ALESIS PROGRAMS appears.', 'Press STORE. PROGRAM STORED appears.']], romDoN: ['Deine Programme sind gesichert und werden danach zurückgeschrieben, auch beim Abbrechen.', 'Your programs are saved and will be written back afterwards, also if you cancel.'], romDone: ['Erledigt, einlesen', 'Done, read'],
+  romSame: ['Die Programme 00–89 haben sich nicht geändert. Entweder wurde RECALL ALL 90 nicht ausgeführt, oder dort standen schon die Werksprogramme.', 'Programs 00–89 did not change. Either RECALL ALL 90 was not executed, or the factory programs were already there.'], romNo: ['Nicht übernehmen', 'Do not use'], romYes: ['Als ROM übernehmen', 'Use as ROM'], romOk: ['ROM eingelesen, deine Programme sind zurückgeschrieben', 'ROM read, your programs are written back'], romDrop: ['Eingelesenes ROM entfernen', 'Remove the ROM that was read'],
+  backB: ['Sicherung deiner 100 Programme zurückschreiben', 'Write back the backup of your 100 programs'], backOk: ['Deine Programme sind zurückgeschrieben und geprüft', 'Your programs are written back and verified'], banBack: ['Beim ROM-Einlesen wurden deine Programme noch nicht vollständig zurückgeschrieben. Rechts ⋮ → „Sicherung deiner 100 Programme zurückschreiben“.', 'Reading the ROM did not finish writing back your programs. Use ⋮ on the right → “Write back the backup of your 100 programs”.'],
+  devHint: ['Klick = wählen und laden, Doppelklick = Name ändern', 'Click = select and load, double click = rename'], actions: ['Aktionen', 'Actions'],
   find: ['Suchen: Name, Effekt, Nr.', 'Search: name, effect, no.'], findCnt: ['{n} von {m}', '{n} of {m}'], noHit: ['Kein Treffer', 'No match'],
   readNames: ['Namen und Effekte einlesen', 'Read names and effects'], readBank: ['Alle 100 Programme lesen → Datei…', 'Read all 100 programs → file…'], cancel: ['Abbrechen', 'Cancel'], close: ['Schließen', 'Close'], write: ['Schreiben', 'Write'],
   log: ['MIDI-Log', 'MIDI log'], logClear: ['Leeren', 'Clear'],
@@ -568,11 +598,11 @@ function h(tag, attrs, ...kids) {
   e.append(...kids.flat(3).filter(x => x != null && x !== false)); return e;
 }
 const Settings = {
-  KEY: 'quadraverb.settings', data: { lang: 'de', model: 'orig', inId: '', inName: '', outId: '', outName: '', channel: 1, live: true, logOpen: false, pacing: 80, timeout: 1500, retries: 2, settle: 150, wheel: 'focus', bpm: 120 },
+  KEY: 'quadraverb.settings', data: { lang: 'de', model: 'orig', inId: '', inName: '', outId: '', outName: '', channel: 1, live: true, logOpen: false, pacing: 80, timeout: 1500, retries: 2, settle: 150, wheel: 'focus', bpm: 120, tab: 'mem' },
   load() {
     try { Object.assign(this.data, JSON.parse(localStorage.getItem(this.KEY) || '{}')); } catch (e) { /* ignore */ }
     const d = this.data; d.channel = clamp(d.channel | 0 || 1, 1, 16); d.pacing = clamp(+d.pacing || 80, 20, 500); d.timeout = clamp(+d.timeout || 1500, 200, 10000); d.retries = clamp(d.retries | 0, 0, 5); d.settle = clamp(+d.settle || 150, 50, 2000); d.bpm = clamp(+d.bpm || 120, 40, 300);
-    if (d.model !== 'plus') d.model = 'orig'; if (d.lang !== 'en') d.lang = 'de';
+    if (d.model !== 'plus') d.model = 'orig'; if (d.tab !== 'rom') d.tab = 'mem'; if (d.lang !== 'en') d.lang = 'de';
   },
   save() { try { localStorage.setItem(this.KEY, JSON.stringify(this.data)); } catch (e) { /* ignore */ } },
   set(k, v) { this.data[k] = v; this.save(); }
@@ -588,6 +618,29 @@ const Names = {
   full(i) { const n = this.list[i].trim(); return Q.code(i) + (n ? ' · ' + n : ''); }
 };
 Names.load();
+/* lists of 128-byte programs as text for the browser storage */
+const toText = (l) => { let s = ''; for (const b of l) s += String.fromCharCode(...b); return btoa(s); };
+const fromText = (x, n) => { try { const s = atob(x); return s.length === n * Q.SIZE ? Array.from({ length: n }, (_, i) => Array.from(s.slice(i * Q.SIZE, (i + 1) * Q.SIZE), c => c.charCodeAt(0))) : null; } catch (e) { return null; } };
+const stored = (key, n) => { try { const o = JSON.parse(localStorage.getItem(key)); const l = o && fromText(o.d, n); return l && { t: +o.t || 0, l }; } catch (e) { return null; } };
+const store = (key, l) => { try { if (l) localStorage.setItem(key, JSON.stringify({ t: Date.now(), d: toText(l) })); else localStorage.removeItem(key); } catch (e) { Log.err(e.message); } };
+/**
+ * The 90 factory programs. MIDI has no command to read the ROM, so there are two sources:
+ * BASE = bank dump of software 2.x (00-79 have the same names in the list of the original, 80-89 need the Plus software),
+ * own = read from the user's unit after RECALL ALL 90.
+ */
+const Rom = {
+  KEY: 'quadraverb.rom', own: null, date: 0, base: null, NAMES: ['ROUGH TUBE !', 'ROUGH PIPE !', 'BEAM ME UP !!!', 'VERBATUM DELI', 'QUADREAMVERB', 'ELECTRIC BLUE1!', 'DTUNE>SPRD>RVB', 'CHRUS>ECHO>RVB', 'FLANG>ECHO>RVB', 'DEMO CONFIG'],       // 80-89 of the original, http://quadraverb.nl/charts/quad.txt
+  BASE: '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',
+  load() { this.base = fromText(this.BASE, 90); const o = stored(this.KEY, 90); if (o) { this.own = o.l; this.date = o.t; } },
+  set(l) { this.own = l; this.date = Date.now(); store(this.KEY, l); },
+  /** null = the program is not available */
+  list() { return this.own || (S.model === 'plus' ? this.base : this.base.map((b, i) => i < 80 ? b : null)); },
+  text(b, i) { return b ? Q.getName(b) + ' ' + Q.fxWords(b[Q.A.A_CFG], Q.effects(b)) : this.NAMES[i - 80]; }
+};
+Rom.load();
+/** the programs of the unit while its memory holds the recalled factory programs; stays in the browser until they are written back */
+const Backup = { KEY: 'quadraverb.backup', list: null, busy: false, load() { const o = stored(this.KEY, 100); this.list = o && o.l; }, set(l) { this.list = l; store(this.KEY, l); } };
+Backup.load();
 class TimeoutError extends Error {} class CancelError extends Error {}
 const hex = (b) => { const a = Array.from(b.length > 40 ? b.slice(0, 24) : b, x => x.toString(16).padStart(2, '0').toUpperCase()).join(' '); return b.length > 40 ? a + ' … (' + b.length + ' Bytes)' : a; };
 const Log = {
@@ -692,7 +745,7 @@ const Dev = {
       if (Transfer.active && Transfer.active.cancelled) throw new CancelError(t('cancelled'));
       Midi.send(Q.msgDump(i, bytes)); await sleep(60 + S.settle);
       const back = await this.request(i);
-      if (back.every((x, k) => k >= 0x7C || x === bytes[k])) { Names.set(i, bytes); return; }
+      if (Q.same(back, bytes)) { Names.set(i, bytes); return; }
       if (n >= S.retries) throw new Error(t('verify', { p: Q.code(i) }));
     }
   }
@@ -704,7 +757,7 @@ const Dev = {
 const Live = {
   whole: null, vals: new Map(), timer: null, next: 0,
   /** true while the edit buffer of the unit may hold another program than the editor: then the next change sends the whole program */
-  stale: true,
+  _stale: true, get stale() { return this._stale; }, set stale(v) { if (v !== this._stale) { this._stale = v; UI.buffer(); } },
   program(bytes, force) { if (!Midi.output || (!force && !S.live)) { this.stale = true; return; } this.stale = false; this.vals.clear(); this.whole = bytes.slice(); this.run(); },
   value(p, v) {
     if (!Midi.output || !S.live) { this.stale = true; return; }
@@ -826,7 +879,7 @@ const UI = {
     document.documentElement.lang = S.lang;
     $$('[data-t]').forEach(e => { e.textContent = t(e.dataset.t); }); $$('[data-tt]').forEach(e => { e.title = t(e.dataset.tt); if (!e.textContent.trim() || e.tagName !== 'BUTTON') e.setAttribute('aria-label', t(e.dataset.tt)); }); $$('[data-ta]').forEach(e => e.setAttribute('aria-label', t(e.dataset.ta))); $$('[data-tp]').forEach(e => { e.placeholder = t(e.dataset.tp); e.setAttribute('aria-label', t(e.dataset.tp)); });
     $$('#langSeg button').forEach(b => b.classList.toggle('on', b.dataset.lang === S.lang)); $$('#modelSeg button').forEach(b => b.classList.toggle('on', b.dataset.model === S.model));
-    this.sig = ''; Banner.render(); this.ports(); this.editor(); this.files(); this.grid();
+    this.sig = ''; Banner.render(); this.ports(); this.editor(); this.files(); this.grid(); this.rom(); this.tab();
   },
   status() {
     const M = Midi, both = M.input && M.output;
@@ -850,8 +903,13 @@ const UI = {
     const n = $('#edName'); if (document.activeElement !== n) n.value = Editor.name;
     $('#edDirty').textContent = Editor.dirty ? t('unsaved') : ''; $('#eUndo').disabled = !Editor.undoS.length; $('#eRedo').disabled = !Editor.redoS.length;
     const s = Editor.source, so = s.type === 'src' && Sources.get(s.id);
-    $('#edSource').textContent = s.type === 'dev' ? t('srcDev', { p: Q.code(s.idx) }) : s.type === 'edit' ? t('srcEdit') : so ? (so.bank ? Q.code(s.idx) + ' · ' : '') + so.name : t('srcNew'); $('#edSource').title = $('#edSource').textContent;
-    $$('#liveSeg button').forEach(x => x.classList.toggle('on', (x.dataset.live === '1') === S.live));
+    $('#edSource').textContent = s.type === 'dev' ? t('srcDev', { p: Q.code(s.idx) }) : s.type === 'rom' ? t('srcRom', { p: Q.code(s.idx) }) : s.type === 'edit' ? t('srcEdit') : so ? (so.bank ? Q.code(s.idx) + ' · ' : '') + so.name : t('srcNew'); $('#edSource').title = $('#edSource').textContent;
+    $$('#liveSeg button').forEach(x => x.classList.toggle('on', (x.dataset.live === '1') === S.live)); this.buffer();
+  },
+  /** edit buffer: the program of the editor, where it comes from and whether the unit has it too */
+  buffer() {
+    const b = Editor.bytes, live = !!Midi.output && !Live.stale, st = $('#bufState'); st.textContent = t(live ? 'bufIn' : 'bufEd'); st.className = live ? 'live' : '';
+    $('#bufName').textContent = Q.getName(b).trim() || '–'; $('#bufSrc').textContent = $('#edSource').textContent; $('#bufSrc').title = $('#edSource').textContent; $('#bufFx').replaceChildren(...fxParts(Q.effects(b)), Editor.dirty ? ' · ' + t('modified') : '');
   },
   /** the chain as picture: one block per effect in signal order; a click opens the effect in a field */
   chain() {
@@ -944,19 +1002,33 @@ const UI = {
     if (q && !n) ul.append(h('li', { class: 'empty' }, t('noHit'))); this.found('srcFind', n, m);
     ul.scrollTop = top; if (focus) { const e = $(`[data-src="${focus}"]`, ul); if (e) e.scrollIntoView({ block: 'nearest' }); } this.marks(); this.status();
   },
-  marks() { const s = Editor.source; $$('#srcList li.src').forEach(li => $$('.prow-l', li).forEach(r => r.classList.toggle('cur', s.type === 'src' && s.id === li.dataset.src && s.idx === +r.dataset.idx))); },
+  marks() { const s = Editor.source; $$('#romGrid .rrow').forEach((r, i) => r.classList.toggle('cur', s.type === 'rom' && s.idx === i)); $$('#srcList li.src').forEach(li => $$('.prow-l', li).forEach(r => r.classList.toggle('cur', s.type === 'src' && s.id === li.dataset.src && s.idx === +r.dataset.idx))); },
   /* --- programs in the unit --- */
   grid() {
     const g = $('#devGrid');
     if (!g.children.length) { for (let i = 0; i < 100; i++) g.append(h('button', { 'data-prog': i, onclick: (e) => { if (e.detail < 2) App.play(i).catch(fail); }, ondblclick: () => App.renameInUnit(i).catch(fail) }, h('span', { class: 'code' }, Q.code(i)), h('span', { class: 'nm' }), h('span', { class: 'fx' }))); g.append(h('div', { class: 'nohit' })); }
     $$('button', g).forEach((b, i) => { const c = i === Dev.prog, was = b.classList.contains('cur'); b.classList.toggle('cur', c); $('.nm', b).textContent = Names.list[i].trim(); $('.fx', b).replaceChildren(...fxParts(Names.fx[i] ? Names.fx[i][1] : '')); b.title = Names.full(i); if (c && !was) b.scrollIntoView({ block: 'nearest' }); });
-    $('#devRead').hidden = Names.fx.every(Boolean); this.gridFind(); this.status();
+    $('#devRead').hidden = S.tab === 'rom' || Names.fx.every(Boolean); this.gridFind(); this.status();
+  },
+  /* --- factory programs --- */
+  rom() {
+    const L = Rom.list();
+    $('#romGrid').replaceChildren(...L.map((b, i) => h('div', { class: 'rrow', 'data-rom': i },
+      h('button', { class: 'rmain', disabled: !b, title: Q.code(i) + ' · ' + (b ? Q.getName(b).trim() : Rom.NAMES[i - 80]), onclick: () => App.loadRom(i).catch(fail) }, h('span', { class: 'code' }, Q.code(i)), h('span', { class: 'nm' }, b ? Q.getName(b).trim() : Rom.NAMES[i - 80]), h('span', { class: 'fx' }, ...(b ? fxParts(Q.effects(b)) : [t('romNone')]))),
+      b && h('button', { class: 'rto needs-io', title: t('romTo', { p: Q.code(i) }), 'aria-label': t('romTo', { p: Q.code(i) }), onclick: () => App.romTo(i).catch(fail) }, '→'))), h('div', { class: 'nohit' }));
+    $('#romSrc').textContent = Rom.own ? t('romOwn', { d: new Date(Rom.date).toLocaleDateString(S.lang) }) : t('romBase') + (S.model === 'orig' ? ' ' + t('romGap') : '');
+    const n = L.filter(Boolean).length; $('#romAll').textContent = t('romAll', { n, r: '00–' + Q.code(n - 1) }); $('#romRead').classList.toggle('primary', !Rom.own); this.marks(); this.gridFind(); this.status();
+  },
+  tab() {
+    const rom = S.tab === 'rom'; $$('#tabSeg button').forEach(b => { b.classList.toggle('on', b.dataset.tab === S.tab); b.setAttribute('aria-pressed', String(b.dataset.tab === S.tab)); });
+    $('#devGrid').hidden = rom; $('#romGrid').hidden = $('#romBar').hidden = !rom; $('#devRead').hidden = rom || Names.fx.every(Boolean); $('#tabHint').textContent = t(rom ? 'romHint' : 'devHint');
+    this.lastQ = ''; this.gridFind(); const c = $(rom ? '#romGrid .cur' : '#devGrid .cur'); if (c) c.scrollIntoView({ block: 'nearest' });
   },
   gridFind() {
-    const hit = finder(this.query('devFind')), l = $$('#devGrid button'); let n = 0;
-    l.forEach((b, i) => { b.hidden = !hit(Q.code(i), Names.list[i] + ' ' + (Names.fx[i] ? Q.fxWords(...Names.fx[i]) : '')); if (!b.hidden) n++; });
-    const no = $('#devGrid .nohit'); no.hidden = n > 0; no.textContent = t('noHit'); this.found('devFind', n, l.length);
-    const q = this.query('devFind'), c = $('#devGrid button.cur'); if (this.lastQ && !q && c) c.scrollIntoView({ block: 'nearest' }); this.lastQ = q;      // search cleared: back to the current program
+    const q = this.query('devFind'), hit = finder(q), rom = S.tab === 'rom', g = $(rom ? '#romGrid' : '#devGrid'), l = $$(rom ? '.rrow' : 'button', g), L = rom && Rom.list(), no = $('.nohit', g); let n = 0; if (!no) return;
+    l.forEach((b, i) => { b.hidden = !hit(Q.code(i), rom ? Rom.text(L[i], i) : Names.list[i] + ' ' + (Names.fx[i] ? Q.fxWords(...Names.fx[i]) : '')); if (!b.hidden) n++; });
+    no.hidden = n > 0; no.textContent = t('noHit'); this.found('devFind', n, l.length);
+    const c = $('.cur', g); if (this.lastQ && !q && c) c.scrollIntoView({ block: 'nearest' }); this.lastQ = q;      // search cleared: back to the current program
   },
   progress(show, text, f) { $('#prog').classList.toggle('show', show); if (text != null) $('#progTxt').textContent = text; if (f != null) { $('#progBar').style.width = f * 100 + '%'; $('#progPct').textContent = Math.round(f * 100) + '%'; } }
 };
@@ -974,13 +1046,14 @@ const Transfer = {
     finally { this.active = null; UI.progress(false); UI.grid(); if (Live.whole || Live.vals.size) Live.run(); }
   },
   cancel() { if (this.active) this.active.cancelled = true; },
-  async readAll() { const out = []; for (let i = 0; i < 100; i++) { UI.progress(true, t('reading', { p: Q.code(i) }), i / 100); const b = await Dev.request(i); Names.set(i, b); out.push(b); } return out; },
-  /** returns the positions that were not confirmed */
-  async writeList(list, idx) {
+  /** n programs from 00; names = false: what is read is not what the memory will hold afterwards */
+  async readAll(n = 100, names = true) { const out = []; for (let i = 0; i < n; i++) { UI.progress(true, t('reading', { p: Q.code(i) }), i / n); const b = await Dev.request(i); if (names) Names.set(i, b); out.push(b); } return out; },
+  /** returns the positions that were not confirmed; diff = leave out what the unit already has */
+  async writeList(list, idx, diff) {
     const bad = []; let row = 0;
     for (let k = 0; k < idx.length; k++) {
       const i = idx[k]; UI.progress(true, t('writing', { p: Q.code(i) }), k / idx.length);
-      try { await Dev.store(i, list[i]); row = 0; }
+      try { if (diff && Q.same(await Dev.request(i), list[i])) Names.set(i, list[i]); else await Dev.store(i, list[i]); row = 0; }
       catch (e) { if (e instanceof CancelError) throw e; bad.push(i); Log.err(e.message); if (++row === 3) return { bad, stop: true }; }
     }
     return { bad, stop: false };
@@ -1037,31 +1110,76 @@ const App = {
   /** program of the editor to a position in the unit: choose, confirm, write, read back */
   async toPosition() {
     if (Transfer.active) return; Editor.compare(false);
-    const s = Editor.source, src = s.type === 'src' && Sources.get(s.id), pre = s.type === 'dev' || (src && src.bank) ? s.idx : Dev.prog ?? 0;
-    const sel = h('select', { id: 'tgt' }, Array.from({ length: 100 }, (_, i) => h('option', { value: i }, Names.full(i)))); sel.value = pre;
-    const i = await modal({ title: t('posT'), body: h('label', { class: 'f' }, t('posL'), sel), buttons: [{ label: t('cancel'), value: null }, { label: t('next'), primary: true, value: () => +sel.value }] }); if (i === null) return;
-    const bytes = Editor.bytes.slice();
-    const ok = await modal({ title: t('posT'), body: [t('posWhat', { n: Editor.name.trim() }), h('div', { class: 'atarget' }, h('div', { class: 'big' }, '→ ' + Q.code(i)), h('div', { class: 'small' }, Names.list[i])), h('div', { class: 'warnbox' }, t('posWarn', { p: Names.full(i) })), S.model === 'orig' && Q.needsPlus(bytes) && h('div', { class: 'warnbox' }, t('plusOne'))].filter(Boolean),
-      buttons: [{ label: t('cancel'), value: null }, { label: t('write'), danger: true, value: true }] }); if (!ok) return;
+    const s = Editor.source, src = s.type === 'src' && Sources.get(s.id), pre = s.type === 'dev' || s.type === 'rom' || (src && src.bank) ? s.idx : Dev.prog ?? 0, bytes = Editor.bytes.slice(), i = await this.askPosition(bytes, pre); if (i === null) return;
     const done = await Transfer.run(async () => { UI.progress(true, t('writing', { p: Q.code(i) }), .3); await Dev.store(i, bytes); Dev.select(i); return true; });
     if (done) { if (Editor.bytes.every((x, k) => x === bytes[k])) { Live.drop(); Live.stale = false; Editor.saved({ type: 'dev', idx: i }); } else Live.program(Editor.bytes); toast(t('posOk', { p: Names.full(i) }), 'ok'); }
+  },
+  /** choose a position in the program memory and confirm that it is overwritten; null = cancelled */
+  async askPosition(bytes, pre) {
+    const sel = h('select', { id: 'tgt' }, Array.from({ length: 100 }, (_, i) => h('option', { value: i }, Names.full(i)))); sel.value = pre;
+    const i = await modal({ title: t('posT'), body: h('label', { class: 'f' }, t('posL'), sel), buttons: [{ label: t('cancel'), value: null }, { label: t('next'), primary: true, value: () => +sel.value }] }); if (i === null) return null;
+    const ok = await modal({ title: t('posT'), body: [t('posWhat', { n: Q.getName(bytes).trim() }), h('div', { class: 'atarget' }, h('div', { class: 'big' }, '→ ' + Q.code(i)), h('div', { class: 'small' }, Names.list[i])), h('div', { class: 'warnbox' }, t('posWarn', { p: Names.full(i) })), S.model === 'orig' && Q.needsPlus(bytes) && h('div', { class: 'warnbox' }, t('plusOne'))].filter(Boolean),
+      buttons: [{ label: t('cancel'), value: null }, { label: t('write'), danger: true, value: true }] }); return ok ? i : null;
   },
   async writeBank(s) {
     if (Transfer.active) return; const list = s.programs.map(b => b.slice()), plus = S.model === 'orig' ? list.filter(Q.needsPlus).length : 0;
     const ok = await modal({ title: t('bankT'), body: [t('bankWhat', { n: s.name }), h('div', { class: 'atarget' }, h('div', { class: 'big' }, '→ 00–99')), h('div', { class: 'warnbox' }, t('bankWarn')), plus > 0 && h('div', { class: 'warnbox' }, t('plusWarn', { n: plus }))].filter(Boolean), buttons: [{ label: t('cancel'), value: null }, { label: t('write'), danger: true, value: true }] }); if (!ok) return;
-    let idx = list.map((_, i) => i);
+    await this.writeMany(list, list.map((_, i) => i), t('bankOk'));
+  },
+  /** writes and verifies the positions idx; what fails can be repeated; true = everything confirmed */
+  async writeMany(list, idx, msg, diff) {
     while (idx.length) {
-      const r = await Transfer.run(() => Transfer.writeList(list, idx)); if (!r) return;
-      if (!r.bad.length) { toast(t('bankOk'), 'ok', 5000); if (Dev.prog != null) { Dev.select(Dev.prog); Live.drop(); } return; }
+      const r = await Transfer.run(() => Transfer.writeList(list, idx, diff)); if (!r) return false;
+      if (!r.bad.length) { toast(msg, 'ok', 5000); if (Dev.prog != null) { Live.drop(); if (!Editor.dirty && Editor.source.type === 'dev') await this.play(Dev.prog); else Dev.select(Dev.prog); } return true; }
       const rest = r.stop ? idx.slice(idx.indexOf(r.bad[r.bad.length - 1]) + 1) : [];
-      if (!(await modal({ title: t('failT'), body: [t('failB', { l: r.bad.map(Q.code).join(', ') }), r.stop && h('div', null, t('failStop'))].filter(Boolean), buttons: [{ label: t('close'), value: null }, { label: t('retry'), primary: true, value: true }] }))) return;
+      if (!(await modal({ title: t('failT'), body: [t('failB', { l: r.bad.map(Q.code).join(', ') }), r.stop && h('div', null, t('failStop'))].filter(Boolean), buttons: [{ label: t('close'), value: null }, { label: t('retry'), primary: true, value: true }] }))) return false;
       idx = [...r.bad, ...rest];
     }
+    return true;
   },
+  /* --- edit buffer and factory programs --- */
+  async fetchBuffer() { if (!(await this.mayDiscard())) return; const b = await Dev.request(Q.EDIT); if (b[Q.A.A_CFG] <= 7) Editor.load(b, { type: 'edit' }, false); },
+  async loadRom(i) {
+    const e = Editor.source; if (e.type === 'rom' && e.idx === i && Editor.dirty) { Live.program(Editor.bytes, true); return; }
+    if (await this.mayDiscard()) Editor.load(Rom.list()[i], { type: 'rom', idx: i }, true);
+  },
+  /** like RECALL ALESIS PROG x INTO y on the unit */
+  async romTo(i) {
+    if (Transfer.active) return; const b = Rom.list()[i].slice(), to = await this.askPosition(b, i); if (to === null) return;
+    if (!(await Transfer.run(async () => { UI.progress(true, t('writing', { p: Q.code(to) }), .3); await Dev.store(to, b); return true; }))) return;
+    toast(t('posOk', { p: Names.full(to) }), 'ok'); if (Dev.prog === to && !Editor.dirty) await this.play(to);
+  },
+  /** like RECALL ALL 90 ALESIS PROGRAMS on the unit */
+  async romAll() {
+    if (Transfer.active) return; const L = Rom.list(), idx = L.map((b, i) => b ? i : -1).filter(i => i >= 0), r = '00–' + Q.code(idx[idx.length - 1]);
+    for (;;) {
+      const v = await modal({ title: t('romAllT'), body: [t('romAllWhat', { n: idx.length }), h('div', { class: 'atarget' }, h('div', { class: 'big' }, '→ ' + r)), h('div', { class: 'warnbox' }, t('romAllWarn', { r })), idx.length < 90 && h('div', { class: 'muted small' }, t('romGap'))].filter(Boolean), buttons: [{ label: t('cancel'), value: null }, { label: t('saveFirst'), value: 's' }, { label: t('write'), danger: true, value: 'w' }] });
+      if (v === 'w') break; if (v !== 's') return; await this.readBank();
+    }
+    await this.writeMany(L, idx, t('romAllOk', { r }));
+  },
+  /** the unit cannot send its ROM: back up, let the user recall it into the program memory, read it, write the programs back */
+  async readRom() {
+    if (Transfer.active || Backup.busy) return; const ol = (k) => h('ol', null, t(k).map(x => h('li', null, x)));
+    if (Backup.list) { Banner.set('back', 'banBack'); return; }          // first the programs of the last attempt
+    if (!(await modal({ title: t('romReadT'), body: [t('romWhy'), ol('romPlan')], buttons: [{ label: t('cancel'), value: null }, { label: t('romStart'), primary: true, value: true }] }))) return;
+    const f = await pickSave('Quadraverb-Sicherung.syx'); if (!f) return;
+    const mine = await Transfer.run(async () => { const l = await Transfer.readAll(); await f.write(Q.msgBank(l)); return l; }); if (!mine) return;
+    Backup.set(mine); Backup.busy = true;
+    try {
+      let rom = null;
+      if (await modal({ title: t('romDoT'), body: [ol('romDo'), h('div', { class: 'muted small' }, t('romDoN'))], buttons: [{ label: t('cancel'), value: null }, { label: t('romDone'), primary: true, value: true }] })) rom = await Transfer.run(() => Transfer.readAll(90, false));
+      if (rom && rom.every((b, i) => Q.same(b, mine[i])) && !(await modal({ title: t('romReadT'), body: t('romSame'), buttons: [{ label: t('romNo'), value: null }, { label: t('romYes'), primary: true, value: true }] }))) rom = null;
+      if (rom) { Rom.set(rom); UI.rom(); }
+      await this.restore(rom ? 'romOk' : 'backOk');
+    } finally { Backup.busy = false; }
+  },
+  async restore(msg = 'backOk') { if (await this.writeMany(Backup.list, Backup.list.map((_, i) => i), t(msg), true)) { Backup.set(null); Banner.clear('back'); } else Banner.set('back', 'banBack'); },
   readNames() { return Transfer.run(async () => { await Transfer.readAll(); toast(t('namesOk'), 'ok'); }); },
   deviceMenu(a) {
     const off = !Midi.input || !Midi.output || !!Transfer.active;
-    Menu.show(a, [{ label: t('readNames'), disabled: off, action: () => this.readNames().catch(fail) }, { label: t('readBank'), disabled: off, action: () => this.readBank().catch(fail) }]);
+    Menu.show(a, [{ label: t('readNames'), disabled: off, action: () => this.readNames().catch(fail) }, { label: t('readBank'), disabled: off, action: () => this.readBank().catch(fail) }, { label: t('romRead'), disabled: off || !!Backup.list, action: () => this.readRom().catch(fail) },
+      ...(Rom.own ? [{ label: t('romDrop'), action: () => { Rom.own = null; store(Rom.KEY, null); UI.rom(); } }] : []), ...(Backup.list ? [{ label: t('backB'), disabled: off, action: () => this.restore().catch(fail) }] : [])]);
   },
   async readBank() { const f = await pickSave('Quadraverb-Bank.syx'); if (!f) return; await Transfer.run(async () => { const l = await Transfer.readAll(); await f.write(Q.msgBank(l)); toast(t('readOk', { f: f.name }), 'ok', 5000); }); },
   /* --- files --- */
@@ -1099,9 +1217,9 @@ const App = {
 function wire() {
   const ch = $('#selCh'); for (let i = 1; i <= 16; i++) ch.append(h('option', { value: i }, i)); ch.value = S.channel; ch.onchange = () => Settings.set('channel', +ch.value);
   for (const [sel, kind, key] of [['#selIn', 'inputs', 'in'], ['#selOut', 'outputs', 'out']]) $(sel).onchange = (e) => { const p = Midi.list(kind).find(x => x.id === e.target.value); S[key + 'Id'] = p ? p.id : ''; S[key + 'Name'] = p ? p.name : ''; Settings.save(); UI.ports(); };
-  $$('#langSeg button').forEach(b => { b.onclick = () => { Settings.set('lang', b.dataset.lang); UI.texts(); }; }); $$('#modelSeg button').forEach(b => { b.onclick = () => { Settings.set('model', b.dataset.model); UI.texts(); }; });
+  $$('#langSeg button').forEach(b => { b.onclick = () => { Settings.set('lang', b.dataset.lang); UI.texts(); }; }); $$('#modelSeg button').forEach(b => { b.onclick = () => { Settings.set('model', b.dataset.model); UI.texts(); }; }); $$('#tabSeg button').forEach(b => { b.onclick = () => { Settings.set('tab', b.dataset.tab); UI.tab(); }; });
   for (const [id, go] of [['srcFind', () => UI.files()], ['devFind', () => UI.gridFind()]]) {
-    const e = $(`#${id} input`); e.oninput = go; e.onkeydown = (k) => { if (k.key === 'Enter' && UI.query(id)) { const f = $(id === 'srcFind' ? '#srcList .prow-l' : '#devGrid button:not([hidden]):not(:disabled)'); if (f) f.click(); } };
+    const e = $(`#${id} input`); e.oninput = go; e.onkeydown = (k) => { if (k.key === 'Enter' && UI.query(id)) { const f = $(id === 'srcFind' ? '#srcList .prow-l' : S.tab === 'rom' ? '#romGrid .rrow:not([hidden]) .rmain:not(:disabled)' : '#devGrid button:not([hidden]):not(:disabled)'); if (f) f.click(); } };
   }
   $('#btnTest').onclick = () => App.test().catch(fail); $('#btnSettings').onclick = () => App.settings(); $('#btnOpen').onclick = () => $('#fileIn').click(); $('#fileIn').onchange = (e) => { const f = [...e.target.files]; e.target.value = ''; App.open(f).catch(fail); };
   const nm = $('#edName'); nm.onchange = () => { Editor.rename(nm.value); nm.value = Editor.name; }; nm.onkeydown = (e) => { if (e.key === 'Enter') nm.blur(); else if (e.key === 'Escape') { nm.value = Editor.name; nm.blur(); } };
@@ -1109,6 +1227,7 @@ function wire() {
   $('#eUndo').onclick = () => Editor.undo(); $('#eRedo').onclick = () => Editor.redo(); $('#eCmp').onclick = () => Editor.compare(!Editor.comparing);
   $('#eInit').onclick = async () => { if (await App.mayDiscard()) Editor.load(Q.INIT, { type: 'new' }, S.live); }; $('#eRndM').onclick = () => Editor.random(false); $('#eRndW').onclick = () => Editor.random(true);
   $('#ePos').onclick = () => App.toPosition().catch(fail); $('#eExport').onclick = () => App.exportEditor().catch(fail); $('#devRead').onclick = () => App.readNames().catch(fail); $('#devMenu').onclick = (e) => App.deviceMenu(e.currentTarget); $('#progCancel').onclick = () => Transfer.cancel();
+  $('#bufGet').onclick = () => App.fetchBuffer().catch(fail); $('#bufStore').onclick = () => App.toPosition().catch(fail); $('#romRead').onclick = () => App.readRom().catch(fail); $('#romAll').onclick = () => App.romAll().catch(fail);
   $('#logPanel').classList.toggle('open', S.logOpen); $('#logToggle').onclick = () => Settings.set('logOpen', $('#logPanel').classList.toggle('open')); $('#logClear').onclick = () => $('#log').replaceChildren();
   let deep = 0; const isF = (e) => e.dataTransfer && [...e.dataTransfer.types].includes('Files'), dh = $('#dropHint');
   addEventListener('dragenter', e => { if (isF(e)) { deep++; dh.classList.add('show'); } }); addEventListener('dragleave', e => { if (isF(e) && --deep <= 0) { deep = 0; dh.classList.remove('show'); } });
@@ -1118,10 +1237,10 @@ function wire() {
     if (k === 's') { e.preventDefault(); if (typing) a.blur(); App.exportEditor().catch(fail); } else if (k === 'o') { e.preventDefault(); $('#fileIn').click(); }
     else if (!typing && (k === 'z' || k === 'y')) { e.preventDefault(); if (k === 'y' || e.shiftKey) Editor.redo(); else Editor.undo(); }
   });
-  addEventListener('beforeunload', e => { if (Editor.dirty || Transfer.active || Sources.list.some(s => s.mod.size)) { e.preventDefault(); e.returnValue = ''; } });
+  addEventListener('beforeunload', e => { if (Editor.dirty || Transfer.active || Backup.busy || Sources.list.some(s => s.mod.size)) { e.preventDefault(); e.returnValue = ''; } });
 }
-async function boot() { wire(); UI.texts(); await Midi.init(); UI.ports(); }
-window.QVE = { Q, S, Midi, Dev, Live, Editor, Sources, UI, Transfer, App, Names, Tempo };
+async function boot() { wire(); UI.texts(); if (Backup.list) Banner.set('back', 'banBack'); await Midi.init(); UI.ports(); }
+window.QVE = { Q, S, Midi, Dev, Live, Editor, Sources, UI, Transfer, App, Names, Tempo, Rom, Backup };
 boot().catch(e => { console.error(e); fail(e); });
 </script>
 </body>

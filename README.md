@@ -17,8 +17,17 @@ Der Schalter oben rechts richtet den Editor auf die Software des Geräts ein: Or
 - **Regler:** Bis zu vier Gruppen nebeneinander, Doppelklick stellt den Grundwert ein. Bei „Live“ geht jede Änderung sofort in den Edit-Buffer.
 - **Tempo:** Im Delay-Block BPM eingeben und an der Delay-Zeit einen Notenwert wählen (1/1 bis 1/16T, Punkt = punktiert, T = Triole). Das Gerät kennt nur Millisekunden, der Editor rechnet um. Zeiten mit Notenwert folgen dem Tempo, von Hand eingestellte bleiben. Das Tempo merkt sich der Browser, es steht nicht im Programm und folgt nicht der DAW.
 - **Links:** `.syx`-Dateien öffnen, Programme laden, in die Bank einfügen, exportieren, Bank ins Gerät schreiben.
-- **Rechts:** Die 100 Programme im Gerät. Klick wählt und lädt, Doppelklick ändert den Namen. „Namen und Effekte einlesen“ liest beim ersten Mal alle Programme; Namen und Effekte merkt sich danach der Browser.
+- **Rechts:** Die Speicher des Quadraverbs.
+  - **Edit-Buffer:** Das Programm, das gerade klingt, mit Herkunft (Gerät, ROM, Datei). „● im Gerät“ heißt, dass Gerät und Editor denselben Stand haben, „○ nur im Editor“, dass das Programm noch nicht gesendet ist. „Vom Gerät holen“ lädt den Edit-Buffer des Geräts, „Speichern auf…“ schreibt ihn in den Programmspeicher.
+  - **Programmspeicher 00–99:** Die 100 Programme im Gerät. Klick wählt und lädt, Doppelklick ändert den Namen. „Namen und Effekte einlesen“ liest beim ersten Mal alle Programme; Namen und Effekte merkt sich danach der Browser.
+  - **ROM 00–89:** Die Werksprogramme. Klick lädt in den Edit-Buffer, der Programmspeicher bleibt unverändert. „→“ schreibt ein Werksprogramm auf einen wählbaren Platz, „Alle … → 00–…“ überschreibt den Programmspeicher. Beides fragt vorher nach.
 - **Suche:** Links in den geöffneten Dateien, rechts im Gerät. Sie findet Name, Effekt (z. B. Ping-Pong), Signalkette und Nummer, mehrere Wörter in beliebiger Reihenfolge. Enter nimmt den ersten Treffer. Gezeigt wird der eingestellte Effekt, auch wenn sein Pegel im Mix auf 0 steht.
+
+### ROM einlesen
+
+Der Quadraverb kann sein ROM nicht per MIDI senden. „ROM einlesen…“ sichert deshalb zuerst die 100 Programme in eine Datei und in den Browser. Dann am Gerät STORE, PAGE ▲ bis RECALL ALL 90 ALESIS PROGRAMS, STORE. Der Editor liest 00–89, schreibt die eigenen Programme zurück und prüft sie. Bricht das ab, bleibt die Sicherung erhalten: ⋮ rechts, „Sicherung deiner 100 Programme zurückschreiben“.
+
+Bis dahin zeigt der Editor eine mitgelieferte Werksliste. Sie stammt aus einem Bank-Dump der Software 2.x. Die Namen 00–79 stimmen mit der [Liste des Originals](https://quadraverb.nl/charts/quad.txt) überein (66 mit anderer Schreibweise), einzelne Werte können abweichen, weil Alesis die Werksprogramme mehrfach geändert hat. 80–89 brauchen dort die Plus-Software. Beim Original stehen auf 80–89 andere Programme, die erst nach „ROM einlesen…“ verfügbar sind.
 
 Geschriebene Programme liest der Editor zurück und vergleicht sie, weil der Quadraverb selbst nichts bestätigt.
 
@@ -32,5 +41,4 @@ Grundlage sind Service Manual 1.00, Bedienungsanleitung und Plus-Nachtrag von Al
 - Speicherplatz für das Feedback von Tap 7 und für den Sample-Pegel.
 - Reihenfolge der Modulationsziele für Panning und Tremolo.
 - Bezeichnung der Reverb-Eingänge bei Leslie, Ringmodulator und Resonator.
-
-Werksprogramme liegen nicht bei.
+- Ob die Werksprogramme 00–79 der Software 1.x Wert für Wert der mitgelieferten Liste entsprechen.
