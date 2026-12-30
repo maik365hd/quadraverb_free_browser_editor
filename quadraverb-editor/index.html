@@ -71,7 +71,7 @@ select:focus,input:focus{border-color:var(--accent)}
 .sbar{display:flex;gap:4px;flex-wrap:wrap;padding:5px 7px 6px;border-top:1px solid var(--line)}
 .sbar button{padding:2px 7px;font-size:11.5px}
 .plist{list-style:none;margin:0;padding:3px 4px 5px;border-top:1px solid var(--line)}
-.prow-l{display:grid;grid-template-columns:24px minmax(0,1fr) auto auto 24px;gap:5px;align-items:center;padding:2px 4px 2px 6px;border-radius:5px;cursor:pointer;border:1px solid transparent;user-select:none}
+.prow-l{display:grid;grid-template-columns:24px minmax(0,1fr) auto auto 24px;gap:0 5px;align-items:center;padding:2px 4px 2px 6px;border-radius:5px;cursor:pointer;border:1px solid transparent;user-select:none}
 .prow-l:hover{background:var(--panel2)}
 .prow-l.cur{border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent);background:#262c38}
 .prow-l .code{font-family:var(--mono);color:var(--dim);font-size:12px}
@@ -153,9 +153,9 @@ select:focus,input:focus{border-color:var(--accent)}
 .find input::placeholder{color:var(--dim);opacity:1} .find .cnt:empty{display:none} .find .cnt{font-size:12px;color:var(--dim);white-space:nowrap}
 .nohit{padding:14px 10px;text-align:center;color:var(--dim)}
 #devGrid{padding:0 6px 8px 8px;overflow-y:auto;overflow-x:hidden;min-height:0;flex:1}
-#devGrid button{display:grid;grid-template-columns:22px minmax(max-content,1fr) minmax(0,auto);gap:9px;align-items:baseline;width:100%;padding:4px 8px;text-align:left;font-size:14px;line-height:20px;background:transparent;border-color:transparent} #devGrid button[hidden]{display:none}
+#devGrid button{display:grid;grid-template-columns:22px minmax(0,1fr);gap:0 9px;align-items:baseline;width:100%;padding:4px 8px;text-align:left;font-size:14px;line-height:20px;background:transparent;border-color:transparent} #devGrid button[hidden]{display:none}
 #devGrid button:hover:not(:disabled){background:var(--panel2);border-color:transparent} #devGrid button:focus-visible{outline-offset:-2px}
-#devGrid .code{font-family:var(--mono);font-size:12px;color:var(--dim)} #devGrid .ch{font-size:12px;color:var(--dim);overflow:hidden;text-overflow:ellipsis}
+#devGrid .code{font-family:var(--mono);font-size:12px;color:var(--dim)} #devGrid .fx,.prow-l .fx{grid-column:2;font-size:12px;line-height:16px;color:var(--dim);white-space:normal} .prow-l .fx{grid-column:2/-1} .fx span{white-space:nowrap} .fx:empty{display:none}
 #devGrid button.cur{background:var(--accentbg);border-color:var(--accent);color:var(--accent2)}
 #prog{display:none;padding:8px 10px;border-top:1px solid var(--line);font-size:12px} #prog.show{display:block}
 #prog .lbl{display:flex;justify-content:space-between;gap:8px}
@@ -190,6 +190,7 @@ select:focus,input:focus{border-color:var(--accent)}
 #dropHint.show{display:flex}
 @media (max-width:1300px){
   #layout{grid-template-columns:226px minmax(0,1fr) 262px;gap:8px;padding:8px} .midibox label{display:none} #topbar{gap:8px} .midibox select{max-width:112px}
+  .prow-l{grid-template-columns:18px minmax(0,1fr) auto 18px;gap:0 4px;padding:2px 2px 2px 4px} .prow-l .ch{display:none} .prow-l .pm{padding:0 2px}
   .cblk{gap:6px;padding:6px 7px} .cblk .ct b{font-size:11.5px} .carr{min-width:12px;margin-left:3px} #grpFields{gap:5px;padding:7px} .card{padding:6px}
   #edName{flex-basis:150px} .edTools button{padding:4px 6px;font-size:11.5px} .edTools .grp{padding-right:4px;margin-right:0}
 }
@@ -241,7 +242,7 @@ select:focus,input:focus{border-color:var(--accent)}
     <div class="phead"><h2>Quadraverb</h2></div>
     <div class="rhead"><h3 data-t="devProgs"></h3><button id="devMenu" class="icon" data-tt="actions">&#8942;</button><span class="rhint" data-t="devHint"></span></div>
     <button id="devRead" class="needs-io primary" data-t="readNames"></button>
-    <div class="find" id="devFind"><input type="search" data-tp="findN" spellcheck="false" autocomplete="off"><span class="cnt" role="status"></span></div>
+    <div class="find" id="devFind"><input type="search" data-tp="find" spellcheck="false" autocomplete="off"><span class="cnt" role="status"></span></div>
     <div id="devGrid"></div>
     <div id="prog" role="status"><div class="lbl"><span id="progTxt"></span><span id="progPct" class="mono"></span></div><div class="bar"><i id="progBar"></i></div><button id="progCancel" class="danger" data-t="cancel"></button></div>
   </aside>
@@ -505,9 +506,16 @@ const Q = (() => {
   function setChain(b, c) { const old = b.slice(); b[A_CFG] = c; refit(old, b); }
 
   /** true when a program uses functions that only exist in the Plus software */
+  /** effect types set in a program, for list and search, e.g. "Stereo Chorus · Ping-Pong Delay · Plate 1" */
+  function effects(b) {
+    const c = b[A_CFG], x = { PITCH: (g) => c === 0 || c === 3 ? g.sub : c === 1 ? 'Leslie ' + g.sub : c === 4 && !b[A_PCH] ? '' : g.title, DELAY: (g) => c === 7 ? 'Sampling' : g.sub + ' Delay', REVERB: (g) => g.sub, EQ: () => c === 2 ? 'Graphic EQ' : '' };
+    return layout(b).groups.map(g => x[g.id] ? x[g.id](g) : '').filter(Boolean).join(' · ');
+  }
+  /** text the search looks through: effects and signal chain */
+  const fxWords = (c, fx) => fx + ' ' + CHAINS[c].name + (/ping-pong/i.test(fx) ? ' pingpong' : '');
   const needsPlus = (b) => b[A_CFG] > 4 || layout(b).all.some(p => p.plus && p.plus.includes(get(b, p)));
   const code = (i) => String(i).padStart(2, '0');
-  return { HDR, EDIT, ALL, SIZE, pack, unpack, msgParam, msgDump, msgRequest, msgBank, parseDump, parseFile, getName, setName, CHAINS, layout, refit, setChain, get, put, INIT, needsPlus, code, A: { A_CFG, A_DLY, A_PCH, A_REV, A_MIX, A_TAP, A_NAME } };
+  return { HDR, EDIT, ALL, SIZE, pack, unpack, msgParam, msgDump, msgRequest, msgBank, parseDump, parseFile, getName, setName, CHAINS, layout, refit, setChain, get, put, INIT, effects, fxWords, needsPlus, code, A: { A_CFG, A_DLY, A_PCH, A_REV, A_MIX, A_TAP, A_NAME } };
 })();
 
 /* =====================================================================
@@ -528,8 +536,8 @@ const T = {
   note: ['Notenwert', 'Note value'], noteT: ['Notenwert zum Tempo. Punkt = punktiert, T = Triole. Graue Werte sind länger als dieses Delay.', 'Note value at the tempo. Dot = dotted, T = triplet. Grey values are longer than this delay.'],
   noteMax: ['Bei {b} BPM zu lang (höchstens {m} ms). Unverändert: {l}', 'Too long at {b} BPM (at most {m} ms). Not changed: {l}'],
   devProgs: ['Programme im Gerät', 'Programs in the unit'], devHint: ['Klick = wählen und laden, Doppelklick = Name ändern', 'Click = select and load, double click = rename'], actions: ['Aktionen', 'Actions'],
-  find: ['Suchen: Name, Effekt, Nr.', 'Search: name, effect, no.'], findN: ['Suchen: Name oder Nummer', 'Search: name or number'], findCnt: ['{n} von {m}', '{n} of {m}'], noHit: ['Kein Treffer', 'No match'],
-  readNames: ['Alle Namen einlesen', 'Read all names'], readBank: ['Alle 100 Programme lesen → Datei…', 'Read all 100 programs → file…'], cancel: ['Abbrechen', 'Cancel'], close: ['Schließen', 'Close'], write: ['Schreiben', 'Write'],
+  find: ['Suchen: Name, Effekt, Nr.', 'Search: name, effect, no.'], findCnt: ['{n} von {m}', '{n} of {m}'], noHit: ['Kein Treffer', 'No match'],
+  readNames: ['Namen und Effekte einlesen', 'Read names and effects'], readBank: ['Alle 100 Programme lesen → Datei…', 'Read all 100 programs → file…'], cancel: ['Abbrechen', 'Cancel'], close: ['Schließen', 'Close'], write: ['Schreiben', 'Write'],
   log: ['MIDI-Log', 'MIDI log'], logClear: ['Leeren', 'Clear'],
   stNo: ['Browser ohne Web MIDI', 'No Web MIDI in this browser'], stDenied: ['MIDI verweigert', 'MIDI denied'], stWait: ['MIDI-Freigabe…', 'MIDI permission…'], stNone: ['Kein Ausgang gewählt', 'No output selected'], stOut: ['Nur senden, kein Eingang', 'Send only, no input'],
   stOk: ['Quadraverb verbunden', 'Quadraverb connected'], stMute: ['Keine Antwort', 'No answer'], stPorts: ['Bereit', 'Ready'],
@@ -573,9 +581,10 @@ Settings.load(); const S = Settings.data;
 const t = (k, v) => { let s = (T[k] || [k, k])[S.lang === 'en' ? 1 : 0]; if (v && typeof s === 'string') for (const x in v) s = s.split('{' + x + '}').join(v[x]); return s; };
 /** last known names of the 100 programs in the unit (display only, the names themselves are part of the programs) */
 const Names = {
-  KEY: 'quadraverb.names', list: new Array(100).fill(''),
-  load() { try { const l = JSON.parse(localStorage.getItem(this.KEY) || '[]'); if (Array.isArray(l)) this.list = this.list.map((_, i) => typeof l[i] === 'string' ? l[i].slice(0, 14) : ''); } catch (e) { /* ignore */ } },
-  set(i, n) { this.list[i] = n; try { localStorage.setItem(this.KEY, JSON.stringify(this.list)); } catch (e) { /* ignore */ } },
+  KEY: 'quadraverb.names', list: new Array(100).fill(''), FXKEY: 'quadraverb.effects', fx: new Array(100).fill(null),       // fx: [chain, text]
+  load() { try { const l = JSON.parse(localStorage.getItem(this.KEY) || '[]'); if (Array.isArray(l)) this.list = this.list.map((_, i) => typeof l[i] === 'string' ? l[i].slice(0, 14) : ''); } catch (e) { /* ignore */ }
+    try { const l = JSON.parse(localStorage.getItem(this.FXKEY) || '[]'); if (Array.isArray(l)) this.fx = this.fx.map((_, i) => Array.isArray(l[i]) && Q.CHAINS[l[i][0]] && typeof l[i][1] === 'string' ? [l[i][0], l[i][1].slice(0, 80)] : null); } catch (e) { /* ignore */ } },
+  set(i, b) { this.list[i] = Q.getName(b); this.fx[i] = [b[Q.A.A_CFG], Q.effects(b)]; try { localStorage.setItem(this.KEY, JSON.stringify(this.list)); localStorage.setItem(this.FXKEY, JSON.stringify(this.fx)); } catch (e) { /* ignore */ } },
   full(i) { const n = this.list[i].trim(); return Q.code(i) + (n ? ' · ' + n : ''); }
 };
 Names.load();
@@ -683,7 +692,7 @@ const Dev = {
       if (Transfer.active && Transfer.active.cancelled) throw new CancelError(t('cancelled'));
       Midi.send(Q.msgDump(i, bytes)); await sleep(60 + S.settle);
       const back = await this.request(i);
-      if (back.every((x, k) => k >= 0x7C || x === bytes[k])) { Names.set(i, Q.getName(bytes)); return; }
+      if (back.every((x, k) => k >= 0x7C || x === bytes[k])) { Names.set(i, bytes); return; }
       if (n >= S.retries) throw new Error(t('verify', { p: Q.code(i) }));
     }
   }
@@ -803,8 +812,10 @@ const Wheel = {
   acc: 0, el: null,
   on(e, el, p) { if (S.wheel === 'off' || document.activeElement !== el) return; e.preventDefault(); if (this.el !== el) { this.el = el; this.acc = 0; } this.acc += e.deltaMode ? -e.deltaY * 25 : -e.deltaY; const n = Math.trunc(this.acc / 50); if (n) { this.acc -= n * 50; const q = UI.cur(p); Editor.set(q, Q.get(Editor.bytes, q) + n, 'w' + p.k); } }
 };
-/** search in program lists: every word has to occur in name or effect; a number also finds the beginning of a program number */
-const finder = (q) => { const w = q.toLowerCase().split(/\s+/).filter(Boolean); return (code, text) => { const s = text.toLowerCase(); return w.every(x => s.includes(x) || (/^\d+$/.test(x) && (code.startsWith(x) || +code === +x))); }; };
+/** search in program lists: every word has to occur in name, effects or chain; a number also finds the beginning of a program number */
+const finder = (q) => { const w = q.toLowerCase().split(/[\s-]+/).filter(Boolean); return (code, text) => { const s = text.toLowerCase(); return w.every(x => s.includes(x) || (/^\d+$/.test(x) && (code.startsWith(x) || +code === +x))); }; };
+/** effects for a list row; lines break only between two effects */
+const fxParts = (s) => s ? s.split(' · ').flatMap((x, i) => [i ? ' · ' : '', h('span', {}, x)]) : [];
 const UI = {
   lastQ: '',
   query(id) { return $(`#${id} input`).value.trim(); },
@@ -915,7 +926,7 @@ const UI = {
     if (focus) $('#srcFind input').value = '';                       // a file just opened is always shown
     const ul = $('#srcList'), top = ul.scrollTop, q = this.query('srcFind'), hit = finder(q); let n = 0, m = 0; $('#srcFind').hidden = !Sources.list.length;
     ul.replaceChildren(...(Sources.list.length ? Sources.list.map(s => {
-      const show = (b, i) => { const ok = hit(s.bank ? Q.code(i) : String(i + 1), Q.getName(b) + ' ' + Q.CHAINS[b[Q.A.A_CFG]].name); m++; if (ok) n++; return ok; };
+      const show = (b, i) => { const ok = hit(s.bank ? Q.code(i) : String(i + 1), Q.getName(b) + ' ' + Q.fxWords(b[Q.A.A_CFG], Q.effects(b))); m++; if (ok) n++; return ok; };
       const vis = s.programs.map(show), any = vis.includes(true), open = q ? any : s.open; if (q && !any) return null;
       const li = h('li', { class: 'src' + (open ? ' open' : ''), 'data-src': s.id }, h('div', { class: 'shead', title: s.file, onclick: () => { s.open = !s.open; this.files(); } }, h('span', { class: 'arr' }, open ? '▾' : '▸'), h('span', { class: 'sn' }, s.name),
         s.mod.size > 0 && h('span', { class: 'badge mod' }, t('modified')), h('span', { class: 'badge' }, s.programs.length), h('button', { title: t('remove'), 'aria-label': t('remove'), onclick: (e) => { e.stopPropagation(); App.closeSource(s).catch(fail); } }, '×')));
@@ -924,7 +935,7 @@ const UI = {
         li.append(h('ul', { class: 'plist' }, s.programs.map((b, i) => {
           if (!vis[i]) return null;
           const n = Q.getName(b).trim() || '–', C = Q.CHAINS[b[Q.A.A_CFG]], menu = (a) => App.programMenu(a, s, i);
-          const row = h('li', { class: 'prow-l', 'data-idx': i, title: n + ' · ' + C.name, onclick: () => App.loadFrom(s, i).catch(fail), oncontextmenu: (e) => { e.preventDefault(); menu(row); } }, h('span', { class: 'code' }, s.bank ? Q.code(i) : i + 1), h('span', { class: 'nm' }, n), h('span', { class: 'md' }, s.mod.has(i) ? '●' : ''), h('span', { class: 'ch' }, C.code), h('button', { class: 'pm', 'aria-label': n + ' – ' + t('actions'), onclick: (e) => { e.stopPropagation(); menu(e.currentTarget); } }, '⋮'));
+          const row = h('li', { class: 'prow-l', 'data-idx': i, title: n + ' · ' + C.name, onclick: () => App.loadFrom(s, i).catch(fail), oncontextmenu: (e) => { e.preventDefault(); menu(row); } }, h('span', { class: 'code' }, s.bank ? Q.code(i) : i + 1), h('span', { class: 'nm' }, n), h('span', { class: 'md' }, s.mod.has(i) ? '●' : ''), h('span', { class: 'ch' }, C.code), h('button', { class: 'pm', 'aria-label': n + ' – ' + t('actions'), onclick: (e) => { e.stopPropagation(); menu(e.currentTarget); } }, '⋮'), h('span', { class: 'fx' }, ...fxParts(Q.effects(b))));
           return row;
         }).filter(Boolean)));
       }
@@ -937,13 +948,13 @@ const UI = {
   /* --- programs in the unit --- */
   grid() {
     const g = $('#devGrid');
-    if (!g.children.length) { for (let i = 0; i < 100; i++) g.append(h('button', { 'data-prog': i, onclick: (e) => { if (e.detail < 2) App.play(i).catch(fail); }, ondblclick: () => App.renameInUnit(i).catch(fail) }, h('span', { class: 'code' }, Q.code(i)), h('span', { class: 'nm' }))); g.append(h('div', { class: 'nohit' })); }
-    $$('button', g).forEach((b, i) => { const c = i === Dev.prog, was = b.classList.contains('cur'); b.classList.toggle('cur', c); $('.nm', b).textContent = Names.list[i].trim(); b.title = Names.full(i); if (c && !was) b.scrollIntoView({ block: 'nearest' }); });
-    $('#devRead').hidden = Names.list.every(n => n !== ''); this.gridFind(); this.status();
+    if (!g.children.length) { for (let i = 0; i < 100; i++) g.append(h('button', { 'data-prog': i, onclick: (e) => { if (e.detail < 2) App.play(i).catch(fail); }, ondblclick: () => App.renameInUnit(i).catch(fail) }, h('span', { class: 'code' }, Q.code(i)), h('span', { class: 'nm' }), h('span', { class: 'fx' }))); g.append(h('div', { class: 'nohit' })); }
+    $$('button', g).forEach((b, i) => { const c = i === Dev.prog, was = b.classList.contains('cur'); b.classList.toggle('cur', c); $('.nm', b).textContent = Names.list[i].trim(); $('.fx', b).replaceChildren(...fxParts(Names.fx[i] ? Names.fx[i][1] : '')); b.title = Names.full(i); if (c && !was) b.scrollIntoView({ block: 'nearest' }); });
+    $('#devRead').hidden = Names.fx.every(Boolean); this.gridFind(); this.status();
   },
   gridFind() {
     const hit = finder(this.query('devFind')), l = $$('#devGrid button'); let n = 0;
-    l.forEach((b, i) => { b.hidden = !hit(Q.code(i), Names.list[i]); if (!b.hidden) n++; });
+    l.forEach((b, i) => { b.hidden = !hit(Q.code(i), Names.list[i] + ' ' + (Names.fx[i] ? Q.fxWords(...Names.fx[i]) : '')); if (!b.hidden) n++; });
     const no = $('#devGrid .nohit'); no.hidden = n > 0; no.textContent = t('noHit'); this.found('devFind', n, l.length);
     const q = this.query('devFind'), c = $('#devGrid button.cur'); if (this.lastQ && !q && c) c.scrollIntoView({ block: 'nearest' }); this.lastQ = q;      // search cleared: back to the current program
   },
@@ -963,7 +974,7 @@ const Transfer = {
     finally { this.active = null; UI.progress(false); UI.grid(); if (Live.whole || Live.vals.size) Live.run(); }
   },
   cancel() { if (this.active) this.active.cancelled = true; },
-  async readAll() { const out = []; for (let i = 0; i < 100; i++) { UI.progress(true, t('reading', { p: Q.code(i) }), i / 100); const b = await Dev.request(i); Names.set(i, Q.getName(b)); out.push(b); } return out; },
+  async readAll() { const out = []; for (let i = 0; i < 100; i++) { UI.progress(true, t('reading', { p: Q.code(i) }), i / 100); const b = await Dev.request(i); Names.set(i, b); out.push(b); } return out; },
   /** returns the positions that were not confirmed */
   async writeList(list, idx) {
     const bad = []; let row = 0;
@@ -988,7 +999,7 @@ const App = {
   },
   async test() { await Dev.request(Q.EDIT, 1); toast(t('testOk'), 'ok'); },
   unsolicited({ prog, programs }) {
-    const b = programs[0]; if (b[Q.A.A_CFG] > 7) return; if (prog < 100) { Names.set(prog, Q.getName(b)); UI.grid(); }
+    const b = programs[0]; if (b[Q.A.A_CFG] > 7) return; if (prog < 100) { Names.set(prog, b); UI.grid(); }
     if (Editor.dirty) { toast(t('sendIgnored'), 'warn'); return; }
     Editor.load(b, prog < 100 ? { type: 'dev', idx: prog } : { type: 'edit' }, false); if (prog < 100) Live.stale = true; toast(t('fromDev'), 'ok');
   },
@@ -996,7 +1007,7 @@ const App = {
   selected(i) {
     if (i === Dev.prog && Date.now() - Dev.sent < 1000) return;
     Dev.prog = i; Live.drop(); UI.grid(); clearTimeout(this.pcTimer); if (Transfer.active) return; if (Editor.dirty) { toast(t('sendIgnored'), 'warn'); return; }
-    this.pcTimer = setTimeout(async () => { try { const b = await Dev.request(i); Names.set(i, Q.getName(b)); UI.grid(); if (Dev.prog === i && !Editor.dirty) Editor.load(b, { type: 'dev', idx: i }, false); } catch (e) { Log.note(e.message); } }, 120);
+    this.pcTimer = setTimeout(async () => { try { const b = await Dev.request(i); Names.set(i, b); UI.grid(); if (Dev.prog === i && !Editor.dirty) Editor.load(b, { type: 'dev', idx: i }, false); } catch (e) { Log.note(e.message); } }, 120);
   },
   /** every load asks first when there are unsaved edits */
   async mayDiscard() {
@@ -1012,7 +1023,7 @@ const App = {
   async play(i) {
     if (Transfer.active) return; if (Editor.dirty) { await sleep(320); if ($('#modalRoot').children.length || !(await this.mayDiscard())) return; }
     Live.drop(); Dev.select(i); if (!Midi.input) return;
-    const b = await Dev.request(i); if (Dev.prog !== i) return; Names.set(i, Q.getName(b)); UI.grid(); Editor.load(b, { type: 'dev', idx: i }, false);
+    const b = await Dev.request(i); if (Dev.prog !== i) return; Names.set(i, b); UI.grid(); Editor.load(b, { type: 'dev', idx: i }, false);
   },
   async renameInUnit(i) {
     if (!Midi.input || Transfer.active || $('#modalRoot').children.length) return;
